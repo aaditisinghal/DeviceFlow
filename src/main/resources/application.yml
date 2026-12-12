@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: deviceflow
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/deviceflow}
+    username: ${DB_USERNAME:deviceflow}
+    password: ${DB_PASSWORD:deviceflow_local}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+  flyway:
+    enabled: true
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+server:
+  port: ${PORT:8080}
