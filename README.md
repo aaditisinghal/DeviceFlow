@@ -11,6 +11,7 @@ The application is a modular Spring Boot service backed by PostgreSQL. Implement
 - Purchase orders with vendor acknowledgement and line-level receipt tracking.
 - Partial deliveries with outstanding-quantity validation.
 - Idempotent vendor receipt events backed by a unique database constraint.
+- Configurable low-stock and out-of-stock alerts based on available inventory.
 - Customer orders that reserve multiple inventory lines atomically.
 - Stable SKU/warehouse lock ordering for multi-line reservations.
 - Order cancellation that releases the associated reservations.
@@ -78,6 +79,8 @@ A purchase order moves through `CREATED → ACKNOWLEDGED → PARTIALLY_RECEIVED 
 Vendor receipt requests carry a stable `eventId`. The event record and inventory/purchase-order updates are committed in one database transaction. Replaying the same event with the same payload returns a duplicate response without applying stock a second time. Reusing an event ID with different data is rejected.
 
 ### Customer orders, reservations, and shipments
+
+The React operations dashboard surfaces inventory levels, stock alerts, customer orders, vendor purchase orders, and recent inventory movements. Operators can create and acknowledge purchase orders, receive outstanding vendor quantities, reserve customer orders, and ship or cancel reserved orders.
 
 Creating a customer order reserves every requested SKU/warehouse line in one transaction. If any line cannot be reserved, the transaction rolls back the order and all earlier reservations. Inventory rows are locked in stable SKU then warehouse order to reduce deadlock risk when concurrent orders contain overlapping products. Cancelling a reserved order releases each reservation in the same transaction.
 
