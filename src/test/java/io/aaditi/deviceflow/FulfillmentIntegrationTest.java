@@ -2,6 +2,7 @@ package io.aaditi.deviceflow;
 
 import io.aaditi.deviceflow.inventory.*;
 import io.aaditi.deviceflow.orders.*;
+import io.aaditi.deviceflow.procurement.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,10 +21,15 @@ class FulfillmentIntegrationTest {
     @Autowired CustomerOrderService orders;
     @Autowired ShipmentService shipments;
     @Autowired JdbcTemplate jdbcTemplate;
+    @Autowired PurchaseOrderRepository purchaseOrderRepository;
+    @Autowired VendorReceiptEventRepository vendorReceiptEventRepository;
+    @Autowired PurchaseOrderService purchaseOrderService;
 
     @BeforeEach
     void cleanDatabase() {
         shipmentRepository.deleteAll();
+        vendorReceiptEventRepository.deleteAll();
+        purchaseOrderRepository.deleteAll();
         orderRepository.deleteAll();
         movementRepository.deleteAll();
         inventoryRepository.deleteAll();
@@ -106,4 +112,27 @@ class FulfillmentIntegrationTest {
         assertFalse(firstLineHistory.stream()
                 .anyMatch(m -> m.getMovementType() == InventoryMovementType.SHIPMENT));
     }
+    @Test
+    void vendorReceiptReplayIsIdempotentAndPayloadReuseIsRejected() {
+        purchaseOrderService.create("PO-INT-1", "Northstar Devices",
+                List.of(new PurchaseOrderService.LineInput("TABLET-INT-1", 5)));
+        purchaseOrderService.acknowledge("PO-INT-1");
+
+        PurchaseOrderService.ReceiptResult first = purchaseOrderService.receive(
+                "VENDOR-EVENT-INT-1", "PO-INT-1", "TABLET-INT-1", "ATL-01", 3);
+        assertFalse(first.duplicate());
+        assertEquals(3, inventory.find("TABLET-INT-1", "ATL-01").getOnHand());
+
+        PurchaseOrderService.ReceiptResult replay = purchaseOrderService.receive(
+                "VENDOR-EVENT-INT-1", "PO-INT-1", "TABLET-INT-1", "ATL-01", 3);
+        assertTrue(replay.duplicate());
+        assertEquals(3, inventory.find("TABLET-INT-1", "ATL-01").getOnHand());
+        assertEquals(1, movementRepository
+                .findBySkuAndWarehouseCodeOrderByOccurredAtDesc("TABLET-INT-1", "ATL-01").size());
+
+        assertThrows(PurchaseOrderConflictException.class, () -> purchaseOrderService.receive(
+                "VENDOR-EVENT-INT-1", "PO-INT-1", "TABLET-INT-1", "ATL-01", 4));
+        assertEquals(3, inventory.find("TABLET-INT-1", "ATL-01").getOnHand());
+    }
+
 }
