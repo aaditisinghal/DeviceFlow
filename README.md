@@ -19,7 +19,7 @@ The application is a modular Spring Boot service backed by PostgreSQL. Implement
 - Shipment-number idempotency and a one-shipment-per-order database constraint.
 - Inventory movement records for receipts, reservations, releases, and shipments.
 - Flyway-managed schema and database-enforced quantity invariants.
-- Spring Boot Actuator health endpoint.
+- Spring Boot Actuator health endpoint and Prometheus inventory gauges.
 
 ## Technology
 
@@ -34,6 +34,7 @@ The application is a modular Spring Boot service backed by PostgreSQL. Implement
 | Validation | Jakarta Bean Validation |
 | Testing | JUnit 5, Mockito, Spring Boot Test |
 | Local environment | Docker Compose, Maven |
+| Metrics | Micrometer, Prometheus |
 | CI | GitHub Actions |
 
 ## Architecture
@@ -130,8 +131,9 @@ Prerequisites: Java 21, Maven 3.9+, Node.js 22+, npm, and Docker with Compose.
 3. In a second terminal, start the dashboard: `cd frontend && npm install && npm run dev`
 4. Open `http://localhost:5173`; Vite proxies `/api` requests to the Spring Boot API on port 8080.
 5. Check API health: `curl http://localhost:8080/actuator/health`
-6. Run backend tests: `mvn verify`
-7. Build the dashboard: `cd frontend && npm run build`
+6. Scrape Prometheus metrics: `curl http://localhost:8080/actuator/prometheus`
+7. Run backend tests: `mvn verify`
+8. Build the dashboard: `cd frontend && npm run build`
 
 Database configuration can be overridden with `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD`. The included credentials are for local development only.
 
@@ -148,7 +150,8 @@ Database configuration can be overridden with `DB_URL`, `DB_USERNAME`, and `DB_P
 - [x] Inventory movement audit history
 - [x] Low-stock and out-of-stock inventory alerts
 - [x] React + TypeScript operations dashboard
-- [ ] Prometheus/Grafana dashboards
+- [x] Prometheus inventory gauges
+- [ ] Grafana dashboards
 - [x] PostgreSQL-backed integration tests in GitHub Actions
 
 ## Author
