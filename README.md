@@ -2,18 +2,20 @@
 
 **DeviceFlow** is a device procurement, inventory, and fulfillment platform that models operational workflows across a telecommunications supply chain.
 
-The application is a modular Spring Boot service backed by PostgreSQL. Its current vertical slices cover inventory operations and vendor procurement receipts, including partial deliveries and idempotent event handling.
+The application is a modular Spring Boot service backed by PostgreSQL. Implemented workflows include inventory operations, vendor procurement receipts, and customer order reservations.
 
 ## Core capabilities
 
-- Inventory tracked by SKU and warehouse.
-- Stock receipts and reservations with transactional persistence.
-- Pessimistic row locking for competing inventory updates.
+- Inventory tracked by SKU and warehouse, with on-hand, reserved, and available quantities.
+- Stock receipts and reservations protected by transactional persistence and pessimistic row locks.
 - Purchase orders with vendor acknowledgement and line-level receipt tracking.
-- Partial deliveries that preserve the outstanding quantity.
+- Partial deliveries with outstanding-quantity validation.
 - Idempotent vendor receipt events backed by a unique database constraint.
+- Customer orders that reserve multiple inventory lines atomically.
+- Stable SKU/warehouse lock ordering for multi-line reservations.
+- Order cancellation that releases the associated reservations.
 - Flyway-managed schema and database-enforced quantity invariants.
-- Health and application metrics through Spring Boot Actuator.
+- Spring Boot Actuator health endpoint.
 
 ## Technology
 
@@ -25,9 +27,9 @@ The application is a modular Spring Boot service backed by PostgreSQL. Its curre
 | Database | PostgreSQL 17 |
 | Schema migrations | Flyway |
 | Validation | Jakarta Bean Validation |
-| Observability foundation | Spring Boot Actuator |
-| Testing | JUnit 5, Spring Boot Test |
+| Testing | JUnit 5, Mockito, Spring Boot Test |
 | Local environment | Docker Compose, Maven |
+| CI | GitHub Actions |
 
 ## Architecture
 
@@ -38,21 +40,24 @@ Client
   |
   v
 REST Controllers
-  |                         |
-  v                         v
-InventoryService       PurchaseOrderService
-  |                         |
-  v                         v
-InventoryRepository    PurchaseOrderRepository
-  |                         |
-  +-----------+-------------+
-              v
-          PostgreSQL
+  |-----------------------------|
+  v                             v
+InventoryService          PurchaseOrderService
+  |                             |
+  |                        VendorReceiptEvents
+  |
+  +-------- CustomerOrderService
+                 |
+                 v
+           InventoryService
+                 |
+                 v
+             PostgreSQL
 ```
 
 ### Inventory model
 
-Each inventory record is scoped to a stock keeping unit (SKU) and warehouse.
+Each inventory record is scoped to an SKU and warehouse.
 
 `available = on_hand - reserved`
 
@@ -60,13 +65,17 @@ Each inventory record is scoped to a stock keeping unit (SKU) and warehouse.
 - `reserved` is the quantity committed to demand.
 - `available` is the quantity that can still be allocated.
 
-A reservation does not reduce physical stock. Shipment processing will later decrement both on-hand and reserved quantities.
+A reservation does not reduce physical stock. A shipment will later decrement both on-hand and reserved quantities.
 
 ### Procurement and receiving
 
 A purchase order moves through `CREATED → ACKNOWLEDGED → PARTIALLY_RECEIVED → RECEIVED`. Receipts are accepted only after acknowledgement. Each line tracks ordered, received, and outstanding quantities; the database prevents received quantities from exceeding ordered quantities.
 
-Vendor receipt requests carry a stable `eventId`. The event record and inventory/PO updates are committed in one database transaction. Replaying the same event with the same payload returns a duplicate response without applying stock a second time. Reusing an event ID with different data is rejected.
+Vendor receipt requests carry a stable `eventId`. The event record and inventory/purchase-order updates are committed in one database transaction. Replaying the same event with the same payload returns a duplicate response without applying stock a second time. Reusing an event ID with different data is rejected.
+
+### Customer orders and reservations
+
+Creating a customer order reserves every requested SKU/warehouse line in one transaction. If any line cannot be reserved, the transaction rolls back the order and all earlier reservations. Inventory rows are locked in stable SKU then warehouse order to reduce deadlock risk when concurrent orders contain overlapping products. Cancelling a reserved order releases each reservation in the same transaction.
 
 ## API
 
@@ -77,32 +86,26 @@ Base path: `/api/v1`
 | `GET` | `/inventory` | List inventory records |
 | `GET` | `/inventory/{sku}?warehouse=ATL-01` | Retrieve one SKU at a warehouse |
 | `POST` | `/inventory/receipts` | Add received stock directly |
-| `POST` | `/inventory/reservations` | Reserve available stock |
+| `POST` | `/inventory/reservations` | Reserve available stock directly |
 | `POST` | `/purchase-orders` | Create a purchase order |
 | `GET` | `/purchase-orders` | List purchase orders |
 | `GET` | `/purchase-orders/{orderNumber}` | Retrieve purchase order and lines |
 | `POST` | `/purchase-orders/{orderNumber}/acknowledge` | Record vendor acknowledgement |
 | `POST` | `/vendor-events/receipts` | Process a vendor receipt event |
+| `POST` | `/orders` | Create an order and reserve all lines |
+| `GET` | `/orders` | List customer orders |
+| `GET` | `/orders/{orderNumber}` | Retrieve an order |
+| `POST` | `/orders/{orderNumber}/cancel` | Cancel an order and release reservations |
 
-Example: create a purchase order.
-
-```bash
-curl -X POST http://localhost:8080/api/v1/purchase-orders \
-  -H "Content-Type: application/json" \
-  -d '{"orderNumber":"PO-1001","vendorName":"Northstar Devices","lines":[{"sku":"PHONE-001","quantity":10}]}'
-```
-
-Acknowledge it, then receive a partial delivery.
+Example: create an order with two inventory lines.
 
 ```bash
-curl -X POST http://localhost:8080/api/v1/purchase-orders/PO-1001/acknowledge
-
-curl -X POST http://localhost:8080/api/v1/vendor-events/receipts \
+curl -X POST http://localhost:8080/api/v1/orders \
   -H "Content-Type: application/json" \
-  -d '{"eventId":"vendor-event-0001","orderNumber":"PO-1001","sku":"PHONE-001","warehouseCode":"ATL-01","quantity":4}'
+  -d '{"orderNumber":"ORD-2001","lines":[{"sku":"PHONE-001","warehouseCode":"ATL-01","quantity":2},{"sku":"TABLET-002","warehouseCode":"ATL-01","quantity":1}]}'
 ```
 
-A repeated request with the same event ID and payload is marked `duplicate: true`. A receipt larger than the outstanding quantity returns `409 Conflict`.
+An insufficient-stock request returns `409 Conflict` and does not leave a partially reserved order.
 
 ## Run locally
 
@@ -121,11 +124,11 @@ Database configuration can be overridden with `DB_URL`, `DB_USERNAME`, and `DB_P
 - [x] Flyway inventory schema
 - [x] Inventory read, receipt, and reservation endpoints
 - [x] Availability invariant and pessimistic row locking
-- [x] Unit tests for inventory calculations and reservation rules
-- [x] Purchase-order creation, acknowledgement, and line-level receipt tracking
-- [x] Partial receipts and duplicate vendor event protection
-- [ ] Customer orders and multi-item reservations
+- [x] Purchase-order creation, acknowledgement, partial receipts, and idempotent vendor events
+- [x] Customer order creation and atomic multi-line reservations
+- [x] Order cancellation and reservation release
 - [ ] Shipment and fulfillment tracking
+- [ ] Inventory movement audit history
 - [ ] Operational anomaly detection
 - [ ] React + TypeScript operations dashboard
 - [ ] Prometheus/Grafana dashboards and CI integration tests
