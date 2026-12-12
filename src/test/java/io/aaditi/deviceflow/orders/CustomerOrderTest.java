@@ -8,4 +8,5 @@ class CustomerOrderTest {
  @Test void cancellationCannotBeRepeated(){CustomerOrder order=new CustomerOrder("ORD-1002");order.addLine("PHONE-001","ATL-01",1);order.cancel();assertThrows(OrderConflictException.class,order::cancel);}
  @Test void duplicateSkuWarehouseLinesAreRejected(){CustomerOrder order=new CustomerOrder("ORD-1003");order.addLine("PHONE-001","ATL-01",1);assertThrows(IllegalArgumentException.class,()->order.addLine("PHONE-001","ATL-01",2));}
  @Test void invalidLineQuantityIsRejected(){CustomerOrder order=new CustomerOrder("ORD-1004");assertThrows(IllegalArgumentException.class,()->order.addLine("PHONE-001","ATL-01",0));}
+ @Test void shippedOrderCannotBeCancelledOrShippedAgain(){CustomerOrder order=new CustomerOrder("ORD-1005");order.addLine("PHONE-001","ATL-01",1);order.markShipped();assertEquals(OrderStatus.SHIPPED,order.getStatus());assertThrows(OrderConflictException.class,order::cancel);assertThrows(OrderConflictException.class,order::markShipped);}
 }

@@ -2,7 +2,7 @@
 
 **DeviceFlow** is a device procurement, inventory, and fulfillment platform that models operational workflows across a telecommunications supply chain.
 
-The application is a modular Spring Boot service backed by PostgreSQL. Implemented workflows include inventory operations, vendor procurement receipts, and customer order reservations.
+The application is a modular Spring Boot service backed by PostgreSQL. Implemented workflows include inventory operations, vendor procurement receipts, customer order reservations, shipment processing, and inventory movement history.
 
 ## Core capabilities
 
@@ -14,6 +14,9 @@ The application is a modular Spring Boot service backed by PostgreSQL. Implement
 - Customer orders that reserve multiple inventory lines atomically.
 - Stable SKU/warehouse lock ordering for multi-line reservations.
 - Order cancellation that releases the associated reservations.
+- Shipment processing that atomically consumes reserved stock across every order line.
+- Shipment-number idempotency and a one-shipment-per-order database constraint.
+- Inventory movement records for receipts, reservations, releases, and shipments.
 - Flyway-managed schema and database-enforced quantity invariants.
 - Spring Boot Actuator health endpoint.
 
@@ -65,7 +68,7 @@ Each inventory record is scoped to an SKU and warehouse.
 - `reserved` is the quantity committed to demand.
 - `available` is the quantity that can still be allocated.
 
-A reservation does not reduce physical stock. A shipment will later decrement both on-hand and reserved quantities.
+A reservation does not reduce physical stock. Shipment processing decrements both on-hand and reserved quantities in the same transaction. Every stock change also writes an inventory movement containing before/after quantities and an optional business reference.
 
 ### Procurement and receiving
 
@@ -73,9 +76,11 @@ A purchase order moves through `CREATED → ACKNOWLEDGED → PARTIALLY_RECEIVED 
 
 Vendor receipt requests carry a stable `eventId`. The event record and inventory/purchase-order updates are committed in one database transaction. Replaying the same event with the same payload returns a duplicate response without applying stock a second time. Reusing an event ID with different data is rejected.
 
-### Customer orders and reservations
+### Customer orders, reservations, and shipments
 
 Creating a customer order reserves every requested SKU/warehouse line in one transaction. If any line cannot be reserved, the transaction rolls back the order and all earlier reservations. Inventory rows are locked in stable SKU then warehouse order to reduce deadlock risk when concurrent orders contain overlapping products. Cancelling a reserved order releases each reservation in the same transaction.
+
+Shipping a reserved order consumes every line's reserved and on-hand quantity in one transaction, changes the order status to `SHIPPED`, and creates a shipment record. Repeating the same shipment number for the same order returns the existing shipment without consuming stock again. A database uniqueness constraint also prevents a second shipment for the order.
 
 ## API
 
@@ -87,6 +92,8 @@ Base path: `/api/v1`
 | `GET` | `/inventory/{sku}?warehouse=ATL-01` | Retrieve one SKU at a warehouse |
 | `POST` | `/inventory/receipts` | Add received stock directly |
 | `POST` | `/inventory/reservations` | Reserve available stock directly |
+| `GET` | `/inventory/movements` | List inventory movement history |
+| `GET` | `/inventory/movements?sku=PHONE-001&warehouse=ATL-01` | Filter movement history by SKU and warehouse |
 | `POST` | `/purchase-orders` | Create a purchase order |
 | `GET` | `/purchase-orders` | List purchase orders |
 | `GET` | `/purchase-orders/{orderNumber}` | Retrieve purchase order and lines |
@@ -96,6 +103,8 @@ Base path: `/api/v1`
 | `GET` | `/orders` | List customer orders |
 | `GET` | `/orders/{orderNumber}` | Retrieve an order |
 | `POST` | `/orders/{orderNumber}/cancel` | Cancel an order and release reservations |
+| `POST` | `/orders/{orderNumber}/shipments` | Ship a reserved order using a unique shipment number |
+| `GET` | `/shipments/{shipmentNumber}` | Retrieve shipment details |
 
 Example: create an order with two inventory lines.
 
@@ -127,8 +136,8 @@ Database configuration can be overridden with `DB_URL`, `DB_USERNAME`, and `DB_P
 - [x] Purchase-order creation, acknowledgement, partial receipts, and idempotent vendor events
 - [x] Customer order creation and atomic multi-line reservations
 - [x] Order cancellation and reservation release
-- [ ] Shipment and fulfillment tracking
-- [ ] Inventory movement audit history
+- [x] Shipment processing with duplicate protection
+- [x] Inventory movement audit history
 - [ ] Operational anomaly detection
 - [ ] React + TypeScript operations dashboard
 - [ ] Prometheus/Grafana dashboards and CI integration tests
