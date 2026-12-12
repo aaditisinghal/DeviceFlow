@@ -1,0 +1,39 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: deviceflow
+          POSTGRES_USER: deviceflow
+          POSTGRES_PASSWORD: deviceflow_local
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U deviceflow -d deviceflow"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Run tests
+        run: mvn --batch-mode verify
+        env:
+          DB_URL: jdbc:postgresql://localhost:5432/deviceflow
+          DB_USERNAME: deviceflow
+          DB_PASSWORD: deviceflow_local

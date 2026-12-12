@@ -2,6 +2,8 @@ package io.aaditi.deviceflow.common;
 
 import io.aaditi.deviceflow.inventory.InsufficientInventoryException;
 import io.aaditi.deviceflow.inventory.InventoryNotFoundException;
+import io.aaditi.deviceflow.procurement.PurchaseOrderConflictException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -19,7 +21,8 @@ public class ApiExceptionHandler {
         return body(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
-    @ExceptionHandler(InsufficientInventoryException.class)
+    @ExceptionHandler({InsufficientInventoryException.class, PurchaseOrderConflictException.class,
+            DataIntegrityViolationException.class})
     @ResponseStatus(HttpStatus.CONFLICT)
     public Map<String, Object> conflict(RuntimeException ex) {
         return body(HttpStatus.CONFLICT, ex.getMessage());
@@ -33,6 +36,6 @@ public class ApiExceptionHandler {
 
     private Map<String, Object> body(HttpStatus status, String message) {
         return Map.of("timestamp", Instant.now(), "status", status.value(),
-                "error", status.getReasonPhrase(), "message", message);
+                "error", status.getReasonPhrase(), "message", message == null ? "Request failed" : message);
     }
 }
