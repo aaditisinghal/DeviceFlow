@@ -140,7 +140,7 @@ Database configuration can be overridden with `DB_URL`, `DB_USERNAME`, and `DB_P
 - [x] Inventory movement audit history
 - [ ] Operational anomaly detection
 - [ ] React + TypeScript operations dashboard
-- [ ] Prometheus/Grafana dashboards and CI integration tests
+- [ ] Prometheus/Grafana dashboards\n- [x] PostgreSQL-backed integration tests in GitHub Actions
 
 ## Author
 
