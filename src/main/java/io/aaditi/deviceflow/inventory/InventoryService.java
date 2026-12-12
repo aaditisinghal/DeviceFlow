@@ -24,7 +24,11 @@ public class InventoryService {
     @Transactional
     public InventoryItem receive(String sku, String warehouse, int quantity, String referenceType, String referenceId) {
         if (quantity <= 0) throw new IllegalArgumentException("Quantity must be positive");
-        InventoryItem item = repository.findForUpdate(sku, warehouse).orElseGet(() -> repository.save(new InventoryItem(sku, warehouse, 0)));
+        // Insert the key idempotently before locking it. Concurrent first receipts
+        // serialize on the unique SKU/warehouse key instead of racing on INSERT.
+        repository.ensureExists(sku, warehouse);
+        InventoryItem item = repository.findForUpdate(sku, warehouse)
+                .orElseThrow(() -> new IllegalStateException("Inventory row could not be initialized"));
         int onHandBefore = item.getOnHand(), reservedBefore = item.getReserved();
         item.receive(quantity);
         record(item, InventoryMovementType.RECEIPT, quantity, onHandBefore, reservedBefore, referenceType, referenceId);

@@ -11,6 +11,10 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -205,6 +209,38 @@ class FulfillmentIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.info.title").value("DeviceFlow API"))
                 .andExpect(jsonPath("$.info.version").value("v1"));
+    }
+
+    @Test
+    void concurrentFirstReceiptsCreateOneInventoryRowAndPreserveBothReceipts() throws Exception {
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        CountDownLatch start = new CountDownLatch(1);
+        try {
+            Future<?> first = executor.submit(() -> {
+                start.await();
+                inventory.receive("PHONE-RACE-1", "ATL-01", 3);
+                return null;
+            });
+            Future<?> second = executor.submit(() -> {
+                start.await();
+                inventory.receive("PHONE-RACE-1", "ATL-01", 5);
+                return null;
+            });
+
+            start.countDown();
+            first.get();
+            second.get();
+
+            InventoryItem stock = inventory.find("PHONE-RACE-1", "ATL-01");
+            assertEquals(8, stock.getOnHand());
+            assertEquals(0, stock.getReserved());
+            assertEquals(1, inventoryRepository.findBySkuAndWarehouseCode(
+                    "PHONE-RACE-1", "ATL-01").stream().count());
+            assertEquals(2, movementRepository
+                    .findBySkuAndWarehouseCodeOrderByOccurredAtDesc("PHONE-RACE-1", "ATL-01").size());
+        } finally {
+            executor.shutdownNow();
+        }
     }
 
 }
