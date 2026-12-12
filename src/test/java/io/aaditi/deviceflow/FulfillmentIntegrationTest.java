@@ -54,7 +54,11 @@ class FulfillmentIntegrationTest {
                 .findBySkuAndWarehouseCodeOrderByOccurredAtDesc("PHONE-INT-1", "ATL-01");
         assertEquals(3, history.size());
         assertTrue(history.stream().anyMatch(m -> m.getMovementType() == InventoryMovementType.RECEIPT));
-        assertTrue(history.stream().anyMatch(m -> m.getMovementType() == InventoryMovementType.RESERVATION));
+        InventoryMovement reservation = history.stream()
+                .filter(m -> m.getMovementType() == InventoryMovementType.RESERVATION)
+                .findFirst().orElseThrow();
+        assertEquals("CUSTOMER_ORDER", reservation.getReferenceType());
+        assertEquals("ORD-INT-1", reservation.getReferenceId());
         InventoryMovement shipped = history.stream()
                 .filter(m -> m.getMovementType() == InventoryMovementType.SHIPMENT)
                 .findFirst().orElseThrow();
@@ -127,8 +131,11 @@ class FulfillmentIntegrationTest {
                 "VENDOR-EVENT-INT-1", "PO-INT-1", "TABLET-INT-1", "ATL-01", 3);
         assertTrue(replay.duplicate());
         assertEquals(3, inventory.find("TABLET-INT-1", "ATL-01").getOnHand());
-        assertEquals(1, movementRepository
-                .findBySkuAndWarehouseCodeOrderByOccurredAtDesc("TABLET-INT-1", "ATL-01").size());
+        List<InventoryMovement> receiptHistory = movementRepository
+                .findBySkuAndWarehouseCodeOrderByOccurredAtDesc("TABLET-INT-1", "ATL-01");
+        assertEquals(1, receiptHistory.size());
+        assertEquals("VENDOR_RECEIPT", receiptHistory.getFirst().getReferenceType());
+        assertEquals("VENDOR-EVENT-INT-1", receiptHistory.getFirst().getReferenceId());
 
         assertThrows(PurchaseOrderConflictException.class, () -> purchaseOrderService.receive(
                 "VENDOR-EVENT-INT-1", "PO-INT-1", "TABLET-INT-1", "ATL-01", 4));

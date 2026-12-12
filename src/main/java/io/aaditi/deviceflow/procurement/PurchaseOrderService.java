@@ -70,7 +70,7 @@ public class PurchaseOrderService {
         if (priorEvent.isPresent()) return duplicateResult(priorEvent.get(), orderNumber, sku, warehouseCode, quantity);
 
         order.receive(sku, quantity);
-        InventoryItem inventory = inventoryService.receive(sku, warehouseCode, quantity);
+        InventoryItem inventory = inventoryService.receive(sku, warehouseCode, quantity, "VENDOR_RECEIPT", eventId);
         VendorReceiptEvent event = receiptEvents.saveAndFlush(
                 new VendorReceiptEvent(eventId, orderNumber, sku, warehouseCode, quantity));
         return new ReceiptResult(event, order, inventory, false);

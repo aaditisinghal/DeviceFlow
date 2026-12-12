@@ -8,77 +8,68 @@ import java.util.List;
 public class InventoryService {
     private final InventoryRepository repository;
     private final InventoryMovementRepository movements;
-
     public InventoryService(InventoryRepository repository, InventoryMovementRepository movements) {
-        this.repository = repository;
-        this.movements = movements;
+        this.repository = repository; this.movements = movements;
     }
-
     @Transactional(readOnly = true)
     public List<InventoryItem> findAll() { return repository.findAllByOrderBySkuAscWarehouseCodeAsc(); }
-
     @Transactional(readOnly = true)
     public InventoryItem find(String sku, String warehouse) {
-        return repository.findBySkuAndWarehouseCode(sku, warehouse)
-                .orElseThrow(() -> new InventoryNotFoundException(sku, warehouse));
+        return repository.findBySkuAndWarehouseCode(sku, warehouse).orElseThrow(() -> new InventoryNotFoundException(sku, warehouse));
     }
-
     @Transactional
     public InventoryItem receive(String sku, String warehouse, int quantity) {
+        return receive(sku, warehouse, quantity, null, null);
+    }
+    @Transactional
+    public InventoryItem receive(String sku, String warehouse, int quantity, String referenceType, String referenceId) {
         if (quantity <= 0) throw new IllegalArgumentException("Quantity must be positive");
-        InventoryItem item = repository.findForUpdate(sku, warehouse)
-                .orElseGet(() -> repository.save(new InventoryItem(sku, warehouse, 0)));
-        int onHandBefore = item.getOnHand();
-        int reservedBefore = item.getReserved();
+        InventoryItem item = repository.findForUpdate(sku, warehouse).orElseGet(() -> repository.save(new InventoryItem(sku, warehouse, 0)));
+        int onHandBefore = item.getOnHand(), reservedBefore = item.getReserved();
         item.receive(quantity);
-        record(item, InventoryMovementType.RECEIPT, quantity, onHandBefore, reservedBefore, null, null);
+        record(item, InventoryMovementType.RECEIPT, quantity, onHandBefore, reservedBefore, referenceType, referenceId);
         return item;
     }
-
     @Transactional
     public InventoryItem reserve(String sku, String warehouse, int quantity) {
+        return reserve(sku, warehouse, quantity, null, null);
+    }
+    @Transactional
+    public InventoryItem reserve(String sku, String warehouse, int quantity, String referenceType, String referenceId) {
         InventoryItem item = locked(sku, warehouse);
-        int onHandBefore = item.getOnHand();
-        int reservedBefore = item.getReserved();
+        int onHandBefore = item.getOnHand(), reservedBefore = item.getReserved();
         item.reserve(quantity);
-        record(item, InventoryMovementType.RESERVATION, quantity, onHandBefore, reservedBefore, null, null);
+        record(item, InventoryMovementType.RESERVATION, quantity, onHandBefore, reservedBefore, referenceType, referenceId);
         return item;
     }
-
     @Transactional
     public InventoryItem releaseReservation(String sku, String warehouse, int quantity) {
+        return releaseReservation(sku, warehouse, quantity, null, null);
+    }
+    @Transactional
+    public InventoryItem releaseReservation(String sku, String warehouse, int quantity, String referenceType, String referenceId) {
         InventoryItem item = locked(sku, warehouse);
-        int onHandBefore = item.getOnHand();
-        int reservedBefore = item.getReserved();
+        int onHandBefore = item.getOnHand(), reservedBefore = item.getReserved();
         item.releaseReservation(quantity);
-        record(item, InventoryMovementType.RESERVATION_RELEASE, quantity, onHandBefore, reservedBefore, null, null);
+        record(item, InventoryMovementType.RESERVATION_RELEASE, quantity, onHandBefore, reservedBefore, referenceType, referenceId);
         return item;
     }
-
     @Transactional
-    public InventoryItem ship(String sku, String warehouse, int quantity) {
-        return ship(sku, warehouse, quantity, null);
-    }
-
+    public InventoryItem ship(String sku, String warehouse, int quantity) { return ship(sku, warehouse, quantity, null); }
     @Transactional
     public InventoryItem ship(String sku, String warehouse, int quantity, String shipmentNumber) {
         InventoryItem item = locked(sku, warehouse);
-        int onHandBefore = item.getOnHand();
-        int reservedBefore = item.getReserved();
+        int onHandBefore = item.getOnHand(), reservedBefore = item.getReserved();
         item.ship(quantity);
         record(item, InventoryMovementType.SHIPMENT, quantity, onHandBefore, reservedBefore,
                 shipmentNumber == null ? null : "SHIPMENT", shipmentNumber);
         return item;
     }
-
     private InventoryItem locked(String sku, String warehouse) {
-        return repository.findForUpdate(sku, warehouse)
-                .orElseThrow(() -> new InventoryNotFoundException(sku, warehouse));
+        return repository.findForUpdate(sku, warehouse).orElseThrow(() -> new InventoryNotFoundException(sku, warehouse));
     }
-
-    private void record(InventoryItem item, InventoryMovementType type, int quantity,
-                        int onHandBefore, int reservedBefore, String referenceType, String referenceId) {
-        movements.save(new InventoryMovement(item, type, quantity, onHandBefore, reservedBefore,
-                referenceType, referenceId));
+    private void record(InventoryItem item, InventoryMovementType type, int quantity, int onHandBefore,
+                        int reservedBefore, String referenceType, String referenceId) {
+        movements.save(new InventoryMovement(item, type, quantity, onHandBefore, reservedBefore, referenceType, referenceId));
     }
 }

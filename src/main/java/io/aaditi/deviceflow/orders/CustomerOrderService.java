@@ -18,7 +18,7 @@ public class CustomerOrderService {
   // Lock stock rows in a deterministic order. Any failure rolls back every reservation and the order insert.
   List<CustomerOrderLine> sorted=order.getLines().stream().sorted(Comparator.comparing(CustomerOrderLine::getSku).thenComparing(CustomerOrderLine::getWarehouseCode)).toList();
   CustomerOrder saved=orders.saveAndFlush(order);
-  for(CustomerOrderLine line:sorted)inventory.reserve(line.getSku(),line.getWarehouseCode(),line.getQuantity());
+  for(CustomerOrderLine line:sorted)inventory.reserve(line.getSku(),line.getWarehouseCode(),line.getQuantity(),"CUSTOMER_ORDER",orderNumber);
   return saved;
  }
  @Transactional(readOnly=true) public List<CustomerOrder> findAll(){return orders.findAllByOrderByCreatedAtDesc();}
@@ -27,7 +27,7 @@ public class CustomerOrderService {
   CustomerOrder order=orders.findForUpdate(number).orElseThrow(()->new OrderConflictException("Order not found: "+number));
   order.cancel();
   List<CustomerOrderLine> sorted=order.getLines().stream().sorted(Comparator.comparing(CustomerOrderLine::getSku).thenComparing(CustomerOrderLine::getWarehouseCode)).toList();
-  for(CustomerOrderLine line:sorted)inventory.releaseReservation(line.getSku(),line.getWarehouseCode(),line.getQuantity());
+  for(CustomerOrderLine line:sorted)inventory.releaseReservation(line.getSku(),line.getWarehouseCode(),line.getQuantity(),"CUSTOMER_ORDER",number);
   return order;
  }
  public record LineInput(String sku,String warehouseCode,int quantity){}
