@@ -93,7 +93,7 @@ Base path: `/api/v1`
 | `POST` | `/inventory/receipts` | Add received stock directly |
 | `POST` | `/inventory/reservations` | Reserve available stock directly |
 | `GET` | `/inventory/movements` | List inventory movement history |
-| `GET` | `/inventory/movements?sku=PHONE-001&warehouse=ATL-01` | Filter movement history by SKU and warehouse |
+| `GET` | `/inventory/movements?sku=PHONE-001&warehouse=ATL-01` | Filter movement history by SKU and warehouse |\n| `GET` | `/inventory/alerts?threshold=5` | List low-stock and out-of-stock inventory alerts |
 | `POST` | `/purchase-orders` | Create a purchase order |
 | `GET` | `/purchase-orders` | List purchase orders |
 | `GET` | `/purchase-orders/{orderNumber}` | Retrieve purchase order and lines |
@@ -138,7 +138,7 @@ Database configuration can be overridden with `DB_URL`, `DB_USERNAME`, and `DB_P
 - [x] Order cancellation and reservation release
 - [x] Shipment processing with duplicate protection
 - [x] Inventory movement audit history
-- [ ] Operational anomaly detection
+- [x] Low-stock and out-of-stock inventory alerts
 - [ ] React + TypeScript operations dashboard
 - [ ] Prometheus/Grafana dashboards\n- [x] PostgreSQL-backed integration tests in GitHub Actions
 
