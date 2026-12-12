@@ -132,8 +132,9 @@ Prerequisites: Java 21, Maven 3.9+, Node.js 22+, npm, and Docker with Compose.
 4. Open `http://localhost:5173`; Vite proxies `/api` requests to the Spring Boot API on port 8080.
 5. Check API health: `curl http://localhost:8080/actuator/health`
 6. Scrape Prometheus metrics: `curl http://localhost:8080/actuator/prometheus`
-7. Run backend tests: `mvn verify`
-8. Build the dashboard: `cd frontend && npm run build`
+7. Open Prometheus at `http://localhost:9090` and Grafana at `http://localhost:3000` (local default login: `admin` / `admin`; override with `GRAFANA_ADMIN_PASSWORD`).
+8. Run backend tests: `mvn verify`
+9. Build the dashboard: `cd frontend && npm run build`
 
 Database configuration can be overridden with `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD`. The included credentials are for local development only.
 
