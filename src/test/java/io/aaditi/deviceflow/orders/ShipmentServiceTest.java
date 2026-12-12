@@ -54,6 +54,22 @@ class ShipmentServiceTest {
     }
 
     @Test
+    void concurrentRetryRechecksShipmentAfterAcquiringOrderLock() {
+        CustomerOrder order = new CustomerOrder("ORD-3006");
+        order.addLine("PHONE-A", "ATL-01", 1);
+        Shipment committed = new Shipment("SHP-3006", order);
+        when(shipments.findByShipmentNumber("SHP-3006"))
+                .thenReturn(Optional.empty(), Optional.of(committed));
+        when(orders.findForUpdate("ORD-3006")).thenReturn(Optional.of(order));
+
+        Shipment result = service.ship("ORD-3006", "SHP-3006");
+
+        assertSame(committed, result);
+        verifyNoInteractions(inventory);
+        verify(shipments, never()).saveAndFlush(any());
+    }
+
+    @Test
     void shipmentNumberCannotBeReusedForAnotherOrder() {
         CustomerOrder existingOrder = new CustomerOrder("ORD-OTHER");
         Shipment existing = new Shipment("SHP-3003", existingOrder);

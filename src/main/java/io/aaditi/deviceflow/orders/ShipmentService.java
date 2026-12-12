@@ -23,15 +23,17 @@ public class ShipmentService {
         if (shipmentNumber == null || shipmentNumber.isBlank())
             throw new IllegalArgumentException("Shipment number is required");
 
-        var existing = shipments.findByShipmentNumber(shipmentNumber);
-        if (existing.isPresent()) {
-            if (!existing.get().getOrder().getOrderNumber().equals(orderNumber))
-                throw new OrderConflictException("Shipment number is already used by another order");
-            return existing.get();
-        }
+        Shipment existing = shipments.findByShipmentNumber(shipmentNumber).orElse(null);
+        if (existing != null) return existingForOrder(existing, orderNumber);
 
         CustomerOrder order = orders.findForUpdate(orderNumber)
                 .orElseThrow(() -> new OrderConflictException("Order not found: " + orderNumber));
+
+        // Recheck after taking the order lock: a concurrent retry may have committed
+        // the same shipment while this request was waiting for that lock.
+        existing = shipments.findByShipmentNumber(shipmentNumber).orElse(null);
+        if (existing != null) return existingForOrder(existing, orderNumber);
+
         if (order.getStatus() != OrderStatus.RESERVED)
             throw new OrderConflictException("Only reserved orders can be shipped");
         if (shipments.findByOrder_OrderNumber(orderNumber).isPresent())
@@ -45,6 +47,12 @@ public class ShipmentService {
         }
         order.markShipped();
         return shipments.saveAndFlush(new Shipment(shipmentNumber, order));
+    }
+
+    private Shipment existingForOrder(Shipment shipment, String orderNumber) {
+        if (!shipment.getOrder().getOrderNumber().equals(orderNumber))
+            throw new OrderConflictException("Shipment number is already used by another order");
+        return shipment;
     }
 
     @Transactional(readOnly = true)
