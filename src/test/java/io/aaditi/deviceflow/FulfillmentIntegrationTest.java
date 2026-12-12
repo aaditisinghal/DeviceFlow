@@ -142,4 +142,29 @@ class FulfillmentIntegrationTest {
         assertEquals(3, inventory.find("TABLET-INT-1", "ATL-01").getOnHand());
     }
 
+    @Test
+    void cancellationReleasesReservationAndWritesLinkedMovement() {
+        inventory.receive("PHONE-CANCEL-1", "ATL-01", 6);
+        orders.create("ORD-CANCEL-1", List.of(
+                new CustomerOrderService.LineInput("PHONE-CANCEL-1", "ATL-01", 2)));
+
+        orders.cancel("ORD-CANCEL-1");
+
+        InventoryItem stock = inventory.find("PHONE-CANCEL-1", "ATL-01");
+        assertEquals(6, stock.getOnHand());
+        assertEquals(0, stock.getReserved());
+        assertEquals(6, stock.getAvailable());
+        assertEquals(OrderStatus.CANCELLED, orders.find("ORD-CANCEL-1").getStatus());
+
+        List<InventoryMovement> history = movementRepository
+                .findBySkuAndWarehouseCodeOrderByOccurredAtDesc("PHONE-CANCEL-1", "ATL-01");
+        InventoryMovement release = history.stream()
+                .filter(m -> m.getMovementType() == InventoryMovementType.RESERVATION_RELEASE)
+                .findFirst().orElseThrow();
+        assertEquals("CUSTOMER_ORDER", release.getReferenceType());
+        assertEquals("ORD-CANCEL-1", release.getReferenceId());
+        assertEquals(2, release.getReservedBefore());
+        assertEquals(0, release.getReservedAfter());
+    }
+
 }
