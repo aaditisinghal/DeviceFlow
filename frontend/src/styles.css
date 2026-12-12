@@ -93,3 +93,20 @@ td { padding: 12px 10px; border-top: 1px solid rgba(125,146,177,.11); color: #b8
 .footer { display: flex; justify-content: space-between; padding: 14px 2px 0; color: #58667b; font-size: 9px; letter-spacing: .08em; }
 @media (max-width: 1000px) { .shell { padding: 0 22px 24px; } .content-grid, .lower-grid { grid-template-columns: 1fr; } .form-fields { grid-template-columns: repeat(2,minmax(0,1fr)); } .form-fields .button { grid-column: span 2; } }
 @media (max-width: 650px) { .shell { padding: 0 14px 20px; } .topbar { height: 62px; } .topbar-right { font-size: 10px; } .page-heading { align-items: flex-start; flex-direction: column; gap: 18px; padding: 28px 0 20px; } .metric-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; } .metric-card { min-height: 110px; padding: 13px; } .metric-card > strong { font-size: 25px; } .panel { padding: 14px; } .order-row { flex-wrap: wrap; } .order-main { flex-basis: 55%; } .order-actions { margin-left: auto; } .footer { flex-direction: column; gap: 6px; } }
+
+.procurement-panel { margin-bottom: 18px; }
+.procurement-fields { grid-template-columns: 1fr 1.2fr 1fr .5fr auto; }
+.receipt-warehouse { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.receipt-warehouse label { display: flex; align-items: center; gap: 8px; color: #8290a5; font-size: 9px; }
+.receipt-warehouse input { width: 110px; border: 1px solid #33435b; border-radius: 6px; outline: none; padding: 7px 8px; background: #152237; color: #e6edf7; font-size: 10px; }
+.receipt-warehouse span { color: #68768c; font-size: 9px; }
+.purchase-order { padding: 13px 2px; border-top: 1px solid rgba(125,146,177,.11); }
+.purchase-order-heading { display: flex; align-items: center; gap: 12px; }
+.purchase-line { display: flex; align-items: center; gap: 14px; padding: 8px 0 0 14px; color: #8492a7; font-size: 10px; }
+.purchase-line > span:first-child { min-width: 110px; color: #cbd7e7; font-weight: 650; }
+.purchase-line > span:nth-child(2) { min-width: 130px; }
+.status-partially-received { background: #59432166; color: #f4c779; }
+.status-acknowledged { background: #2a426b80; color: #9dbbff; }
+.status-received { background: #1b493b70; color: #7de0ba; }
+@media (max-width: 1000px) { .procurement-fields { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 650px) { .purchase-order-heading, .purchase-line { flex-wrap: wrap; } .purchase-line { padding-left: 0; gap: 8px; } .receipt-warehouse { align-items: flex-start; flex-direction: column; } }

@@ -18,6 +18,12 @@ type CustomerOrder = {
   id: number; orderNumber: string; status: "RESERVED" | "SHIPPED" | "CANCELLED";
   createdAt: string; lines: OrderLine[];
 };
+type PurchaseOrderLine = { sku: string; orderedQuantity: number; receivedQuantity: number; outstandingQuantity: number };
+type PurchaseOrder = {
+  id: number; orderNumber: string; vendorName: string;
+  status: "CREATED" | "ACKNOWLEDGED" | "PARTIALLY_RECEIVED" | "RECEIVED";
+  createdAt: string; lines: PurchaseOrderLine[];
+};
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`/api/v1${path}`, {
@@ -41,6 +47,7 @@ function App() {
   const [alerts, setAlerts] = useState<InventoryAlert[]>([]);
   const [movements, setMovements] = useState<Movement[]>([]);
   const [orders, setOrders] = useState<CustomerOrder[]>([]);
+  const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyOrder, setBusyOrder] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -48,19 +55,26 @@ function App() {
   const [sku, setSku] = useState("");
   const [warehouseCode, setWarehouseCode] = useState("ATL-01");
   const [quantity, setQuantity] = useState(1);
+  const [poNumber, setPoNumber] = useState("");
+  const [vendorName, setVendorName] = useState("");
+  const [poSku, setPoSku] = useState("");
+  const [poQuantity, setPoQuantity] = useState(10);
+  const [receiptWarehouse, setReceiptWarehouse] = useState("ATL-01");
 
   const refresh = useCallback(async () => {
     try {
-      const [stock, stockAlerts, history, customerOrders] = await Promise.all([
+      const [stock, stockAlerts, history, customerOrders, vendorOrders] = await Promise.all([
         api<InventoryItem[]>("/inventory"),
         api<InventoryAlert[]>("/inventory/alerts?threshold=5"),
         api<Movement[]>("/inventory/movements"),
         api<CustomerOrder[]>("/orders"),
+        api<PurchaseOrder[]>("/purchase-orders"),
       ]);
       setInventory(stock);
       setAlerts(stockAlerts);
       setMovements(history.slice(0, 8));
       setOrders(customerOrders);
+      setPurchaseOrders(vendorOrders);
       setError("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to load DeviceFlow data");
@@ -92,6 +106,51 @@ function App() {
       await refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create order");
+    } finally {
+      setBusyOrder(null);
+    }
+  }
+
+  async function createPurchaseOrder(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    try {
+      setBusyOrder("po-create");
+      await api<PurchaseOrder>("/purchase-orders", {
+        method: "POST",
+        body: JSON.stringify({ orderNumber: poNumber, vendorName, lines: [{ sku: poSku, quantity: poQuantity }] }),
+      });
+      setPoNumber("");
+      setVendorName("");
+      setPoSku("");
+      setPoQuantity(10);
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not create purchase order");
+    } finally {
+      setBusyOrder(null);
+    }
+  }
+
+  async function purchaseOrderAction(order: PurchaseOrder, action: "acknowledge" | "receive", line?: PurchaseOrderLine) {
+    try {
+      setBusyOrder(order.orderNumber);
+      if (action === "acknowledge") {
+        await api(`/purchase-orders/${encodeURIComponent(order.orderNumber)}/acknowledge`, { method: "POST" });
+      } else if (line) {
+        await api("/vendor-events/receipts", {
+          method: "POST",
+          body: JSON.stringify({
+            eventId: `RCPT-${order.orderNumber}-${line.sku}-${Date.now()}`,
+            orderNumber: order.orderNumber,
+            sku: line.sku,
+            warehouseCode: receiptWarehouse,
+            quantity: line.outstandingQuantity,
+          }),
+        });
+      }
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : `Could not ${action} purchase order`);
     } finally {
       setBusyOrder(null);
     }
@@ -218,6 +277,40 @@ function App() {
             ))}</div>
           )}
         </div>
+      </section>
+
+      <section className="panel procurement-panel">
+        <PanelTitle title="Vendor procurement" subtitle="Create purchase orders, acknowledge vendors, and receive stock" action={<span className="count-pill">{purchaseOrders.length} purchase orders</span>} />
+        <form className="order-form" onSubmit={createPurchaseOrder}>
+          <div className="form-heading"><strong>Create a purchase order</strong><span>One SKU per purchase order entry</span></div>
+          <div className="form-fields procurement-fields">
+            <label>PO number<input value={poNumber} onChange={(e) => setPoNumber(e.target.value)} maxLength={48} placeholder="PO-1048" required /></label>
+            <label>Vendor<input value={vendorName} onChange={(e) => setVendorName(e.target.value)} maxLength={120} placeholder="Acme Devices" required /></label>
+            <label>SKU<input value={poSku} onChange={(e) => setPoSku(e.target.value)} maxLength={64} placeholder="PHONE-001" required /></label>
+            <label>Qty<input type="number" min={1} value={poQuantity} onChange={(e) => setPoQuantity(Number(e.target.value))} required /></label>
+            <button className="button button-primary" type="submit" disabled={busyOrder !== null}>{busyOrder === "po-create" ? "Creating…" : "Create PO"}</button>
+          </div>
+          <div className="receipt-warehouse"><label>Receiving warehouse<input value={receiptWarehouse} onChange={(e) => setReceiptWarehouse(e.target.value)} maxLength={32} required /></label><span>Applied when recording vendor receipts.</span></div>
+        </form>
+        {loading ? <Loading /> : purchaseOrders.length === 0 ? <Empty text="No purchase orders yet." /> : (
+          <div className="purchase-order-list">{purchaseOrders.map((po) => (
+            <article className="purchase-order" key={po.id}>
+              <div className="purchase-order-heading">
+                <div className="order-main"><strong>{po.orderNumber}</strong><span>{po.vendorName}</span></div>
+                <span className={`status status-${po.status.toLowerCase().replaceAll("_", "-")}`}>{po.status.replaceAll("_", " ")}</span>
+                {po.status === "CREATED" && <button className="text-button" disabled={busyOrder !== null} onClick={() => void purchaseOrderAction(po, "acknowledge")}>{busyOrder === po.orderNumber ? "Working…" : "Acknowledge"}</button>}
+              </div>
+              {po.lines.map((line) => (
+                <div className="purchase-line" key={line.sku}>
+                  <span>{line.sku}</span><span>{line.receivedQuantity} / {line.orderedQuantity} received</span>
+                  <span>{line.outstandingQuantity} outstanding</span>
+                  {(po.status === "ACKNOWLEDGED" || po.status === "PARTIALLY_RECEIVED") && line.outstandingQuantity > 0 &&
+                    <button className="text-button" disabled={busyOrder !== null} onClick={() => void purchaseOrderAction(po, "receive", line)}>{busyOrder === po.orderNumber ? "Working…" : `Receive ${line.outstandingQuantity}`}</button>}
+                </div>
+              ))}
+            </article>
+          ))}</div>
+        )}
       </section>
 
       <footer className="footer"><span>DEVICEFLOW OPERATIONS</span><span>Inventory · Procurement · Fulfillment</span></footer>
