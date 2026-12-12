@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: DeviceFlow
+    orgId: 1
+    folder: DeviceFlow
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    options:
+      path: /var/lib/grafana/dashboards

@@ -151,7 +151,7 @@ Database configuration can be overridden with `DB_URL`, `DB_USERNAME`, and `DB_P
 - [x] Low-stock and out-of-stock inventory alerts
 - [x] React + TypeScript operations dashboard
 - [x] Prometheus inventory gauges
-- [ ] Grafana dashboards
+- [x] Provisioned Grafana inventory dashboard
 - [x] PostgreSQL-backed integration tests in GitHub Actions
 
 ## Author
