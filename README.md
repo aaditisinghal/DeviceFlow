@@ -27,6 +27,7 @@ The application is a modular Spring Boot service backed by PostgreSQL. Implement
 |---|---|
 | Language | Java 21 |
 | Backend | Spring Boot 3.5 |
+| API documentation | springdoc-openapi, Swagger UI |
 | Frontend | React 19, TypeScript, Vite |
 | Persistence | Spring Data JPA / Hibernate |
 | Database | PostgreSQL 17 |
@@ -97,7 +98,8 @@ Base path: `/api/v1`
 | `GET` | `/inventory/{sku}?warehouse=ATL-01` | Retrieve one SKU at a warehouse |
 | `POST` | `/inventory/receipts` | Add received stock directly |
 | `POST` | `/inventory/reservations` | Reserve available stock directly |
-| `GET` | `/inventory/movements` | List inventory movement history |
+| `GET` | `/inventory/movements` | List recent inventory movement history |
+| `GET` | `/inventory/movements/page?page=0&size=25` | Retrieve bounded, pageable movement history |
 | `GET` | `/inventory/movements?sku=PHONE-001&warehouse=ATL-01` | Filter movement history by SKU and warehouse |
 | `GET` | `/inventory/alerts?threshold=5` | List low-stock and out-of-stock inventory alerts |
 | `POST` | `/purchase-orders` | Create a purchase order |
@@ -121,6 +123,10 @@ curl -X POST http://localhost:8080/api/v1/orders \
 ```
 
 An insufficient-stock request returns `409 Conflict` and does not leave a partially reserved order.
+
+## API documentation
+
+With the API running, interactive Swagger UI is available at `http://localhost:8080/swagger-ui.html`; the OpenAPI document is available at `http://localhost:8080/v3/api-docs`. The movement timeline also has a paginated endpoint. Page numbers are zero-based, page size is limited to 100, and SKU/warehouse filters must be provided together. Existing list endpoints remain available for the dashboard.
 
 ## Run locally
 
