@@ -1,78 +1,122 @@
 # DeviceFlow
 
-DeviceFlow is a device procurement, inventory, and fulfillment platform built to model operational workflows for a telecommunications supply chain.
+**DeviceFlow** is a device procurement, inventory, and fulfillment platform that models operational workflows across a telecommunications supply chain.
 
-The project is being developed as a modular Spring Boot application backed by PostgreSQL. The initial implementation establishes the inventory API and database foundation; procurement, order reservation, fulfillment, and anomaly monitoring are planned next.
+The application is built as a modular Spring Boot service backed by PostgreSQL. The first vertical slice delivers inventory reads, stock receipts, and reservations, with transactional persistence and database-enforced invariants.
 
-## Project goals
+## Core capabilities
 
-- Track inventory across products and warehouses.
-- Record purchase orders and vendor receipts, including partial deliveries.
-- Reserve stock safely when customer orders are placed.
-- Prevent duplicate processing of vendor events.
-- Track fulfillment and surface operational anomalies.
-- Provide an operations dashboard and service observability.
+- Inventory tracked by SKU and warehouse.
+- Stock receipts that increase physical on-hand quantity.
+- Reservations that allocate available units without prematurely reducing physical stock.
+- PostgreSQL row-level locking for competing inventory updates.
+- Flyway-managed schema and database constraints.
+- Health and application metrics through Spring Boot Actuator.
 
 ## Technology
 
-- Java 21 and Spring Boot
-- Spring Data JPA and Bean Validation
-- PostgreSQL and Flyway
-- Spring Boot Actuator
-- Maven and JUnit 5
-- Docker Compose
+| Area | Technology |
+|---|---|
+| Language | Java 21 |
+| Backend | Spring Boot 3.5 |
+| Persistence | Spring Data JPA / Hibernate |
+| Database | PostgreSQL 17 |
+| Schema migrations | Flyway |
+| Validation | Jakarta Bean Validation |
+| Observability foundation | Spring Boot Actuator |
+| Testing | JUnit 5, Spring Boot Test |
+| Local environment | Docker Compose, Maven |
 
 ## Architecture
 
-The initial design is a modular monolith. Business capabilities are separated into focused packages while sharing one deployable application and a transactional PostgreSQL database. This keeps the system straightforward to run and test while preserving clear boundaries between inventory, procurement, orders, and fulfillment.
+DeviceFlow uses a **modular monolith**: one deployable Spring Boot application with business capabilities organized into focused packages. PostgreSQL is the source of truth for operational state.
 
-### Inventory invariant
+```text
+Client
+  |
+  v
+REST API (InventoryController)
+  |
+  v
+InventoryService ---- transaction boundary
+  |
+  v
+InventoryRepository ---- pessimistic row lock
+  |
+  v
+PostgreSQL
+```
 
-Available inventory is derived as:
+### Inventory model
+
+Each inventory record is scoped to a stock keeping unit (SKU) and warehouse.
 
 `available = on_hand - reserved`
 
-Inventory-changing operations will be implemented transactionally so reservations cannot exceed on-hand stock.
+- `on_hand` is the physical quantity currently held.
+- `reserved` is the quantity committed to demand.
+- `available` is the quantity that can still be allocated.
 
-## Getting started
+A reservation does not reduce physical stock. Shipment processing will later decrement both on-hand and reserved quantities.
 
-Requirements: Java 21, Maven, and Docker.
+## API
 
-Start PostgreSQL:
+Base path: `/api/v1`
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/inventory` | List inventory records |
+| `GET` | `/inventory/{sku}?warehouse=ATL-01` | Retrieve one SKU at a warehouse |
+| `POST` | `/inventory/receipts` | Add received stock |
+| `POST` | `/inventory/reservations` | Reserve available stock |
+
+Example receipt:
 
 ```bash
-docker compose up -d
+curl -X POST http://localhost:8080/api/v1/inventory/receipts \
+  -H "Content-Type: application/json" \
+  -d '{"sku":"PHONE-001","warehouseCode":"ATL-01","quantity":25}'
 ```
 
-Run the application:
+Example reservation:
 
 ```bash
-./mvnw spring-boot:run
+curl -X POST http://localhost:8080/api/v1/inventory/reservations \
+  -H "Content-Type: application/json" \
+  -d '{"sku":"PHONE-001","warehouseCode":"ATL-01","quantity":4}'
 ```
 
-If the Maven wrapper has not yet been added, use an installed Maven distribution:
+Insufficient stock returns `409 Conflict`; invalid request data returns `400 Bad Request`; a missing inventory record returns `404 Not Found`.
 
-```bash
-mvn spring-boot:run
-```
+## Run locally
 
-The application configuration uses environment variables for database credentials. See `src/main/resources/application.yml`.
+Prerequisites: Java 21, Maven 3.9+, and Docker with Compose.
 
-## Implementation status
+1. Start PostgreSQL: `docker compose up -d`
+2. Start the API: `mvn spring-boot:run`
+3. Check health: `curl http://localhost:8080/actuator/health`
+4. Run tests: `mvn test`
 
-- [ ] Inventory API and persistence
-- [ ] Procurement and vendor receipt workflows
-- [ ] Transactional order creation and inventory reservations
-- [ ] Fulfillment and shipment tracking
-- [ ] Idempotent vendor event processing
-- [ ] Anomaly detection and operations dashboard
-- [ ] Automated integration tests and CI
+Database configuration can be overridden with `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD`. The included credentials are for local development only.
 
-This checklist will be updated as each capability is implemented and tested.
+## Implementation roadmap
+
+- [x] Spring Boot application and PostgreSQL configuration
+- [x] Flyway inventory schema
+- [x] Inventory read, receipt, and reservation endpoints
+- [x] Availability invariant and pessimistic row locking
+- [x] Unit tests for inventory calculations and reservation rules
+- [ ] Vendor and purchase-order lifecycle
+- [ ] Idempotent vendor event processing and partial receipts
+- [ ] Customer orders and multi-item reservations
+- [ ] Shipment and fulfillment tracking
+- [ ] Operational anomaly detection
+- [ ] React + TypeScript operations dashboard
+- [ ] Prometheus/Grafana dashboards and CI integration tests
 
 ## Author
 
 **Aaditi Singhal**
 
-- GitHub: [aaditisinghal](https://github.com/aaditisinghal)
-- LinkedIn: [Aaditi Singhal](https://linkedin.com/in/aaditi-singhal/)
+- GitHub: [@aaditisinghal](https://github.com/aaditisinghal)
+- LinkedIn: [Aaditi Singhal](https://linkedin.com/in/aaditisinghal/)
