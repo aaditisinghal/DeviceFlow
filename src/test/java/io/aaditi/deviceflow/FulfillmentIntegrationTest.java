@@ -80,4 +80,30 @@ class FulfillmentIntegrationTest {
         assertEquals(1, history.size());
         assertEquals(InventoryMovementType.RECEIPT, history.getFirst().getMovementType());
     }
+    @Test
+    void failedMultiLineShipmentRollsBackEarlierInventoryConsumptionAndAuditWrites() {
+        inventory.receive("PHONE-SHIP-A", "ATL-01", 4);
+        inventory.receive("PHONE-SHIP-B", "ATL-01", 3);
+        orders.create("ORD-SHIP-ROLLBACK", List.of(
+                new CustomerOrderService.LineInput("PHONE-SHIP-A", "ATL-01", 2),
+                new CustomerOrderService.LineInput("PHONE-SHIP-B", "ATL-01", 1)));
+
+        // Simulate an inconsistent reservation discovered after the first line is processed.
+        jdbcTemplate.update("UPDATE inventory SET reserved = 0 WHERE sku = ?", "PHONE-SHIP-B");
+
+        assertThrows(IllegalStateException.class,
+                () -> shipments.ship("ORD-SHIP-ROLLBACK", "SHP-SHIP-ROLLBACK"));
+
+        InventoryItem firstLine = inventory.find("PHONE-SHIP-A", "ATL-01");
+        assertEquals(4, firstLine.getOnHand());
+        assertEquals(2, firstLine.getReserved());
+        assertEquals(OrderStatus.RESERVED, orders.find("ORD-SHIP-ROLLBACK").getStatus());
+        assertTrue(shipmentRepository.findByShipmentNumber("SHP-SHIP-ROLLBACK").isEmpty());
+
+        List<InventoryMovement> firstLineHistory = movementRepository
+                .findBySkuAndWarehouseCodeOrderByOccurredAtDesc("PHONE-SHIP-A", "ATL-01");
+        assertEquals(2, firstLineHistory.size());
+        assertFalse(firstLineHistory.stream()
+                .anyMatch(m -> m.getMovementType() == InventoryMovementType.SHIPMENT));
+    }
 }
