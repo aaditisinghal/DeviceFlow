@@ -7,11 +7,16 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
 import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
+@AutoConfigureMockMvc
 class FulfillmentIntegrationTest {
     @Autowired InventoryRepository inventoryRepository;
     @Autowired InventoryMovementRepository movementRepository;
@@ -24,6 +29,7 @@ class FulfillmentIntegrationTest {
     @Autowired PurchaseOrderRepository purchaseOrderRepository;
     @Autowired VendorReceiptEventRepository vendorReceiptEventRepository;
     @Autowired PurchaseOrderService purchaseOrderService;
+    @Autowired MockMvc mockMvc;
 
     @BeforeEach
     void cleanDatabase() {
@@ -165,6 +171,40 @@ class FulfillmentIntegrationTest {
         assertEquals("ORD-CANCEL-1", release.getReferenceId());
         assertEquals(2, release.getReservedBefore());
         assertEquals(0, release.getReservedAfter());
+    }
+
+    @Test
+    void movementHistoryPageIsBoundedFilterableAndStable() throws Exception {
+        inventory.receive("PHONE-PAGE-1", "ATL-01", 4);
+        inventory.reserve("PHONE-PAGE-1", "ATL-01", 1, "TEST", "PAGE-1");
+        inventory.receive("PHONE-PAGE-2", "NYC-01", 7);
+
+        mockMvc.perform(get("/api/v1/inventory/movements/page").param("page", "0").param("size", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.totalElements").value(3))
+                .andExpect(jsonPath("$.totalPages").value(3))
+                .andExpect(jsonPath("$.first").value(true));
+
+        mockMvc.perform(get("/api/v1/inventory/movements/page")
+                        .param("sku", "PHONE-PAGE-1").param("warehouse", "ATL-01")
+                        .param("size", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.content[0].sku").value("PHONE-PAGE-1"));
+
+        mockMvc.perform(get("/api/v1/inventory/movements/page").param("sku", "PHONE-PAGE-1"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/v1/inventory/movements/page").param("size", "101"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void openApiDocumentIsPublished() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.info.title").value("DeviceFlow API"))
+                .andExpect(jsonPath("$.info.version").value("v1"));
     }
 
 }
