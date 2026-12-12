@@ -26,6 +26,7 @@ The application is a modular Spring Boot service backed by PostgreSQL. Implement
 |---|---|
 | Language | Java 21 |
 | Backend | Spring Boot 3.5 |
+| Frontend | React 19, TypeScript, Vite |
 | Persistence | Spring Data JPA / Hibernate |
 | Database | PostgreSQL 17 |
 | Schema migrations | Flyway |
@@ -93,7 +94,8 @@ Base path: `/api/v1`
 | `POST` | `/inventory/receipts` | Add received stock directly |
 | `POST` | `/inventory/reservations` | Reserve available stock directly |
 | `GET` | `/inventory/movements` | List inventory movement history |
-| `GET` | `/inventory/movements?sku=PHONE-001&warehouse=ATL-01` | Filter movement history by SKU and warehouse |\n| `GET` | `/inventory/alerts?threshold=5` | List low-stock and out-of-stock inventory alerts |
+| `GET` | `/inventory/movements?sku=PHONE-001&warehouse=ATL-01` | Filter movement history by SKU and warehouse |
+| `GET` | `/inventory/alerts?threshold=5` | List low-stock and out-of-stock inventory alerts |
 | `POST` | `/purchase-orders` | Create a purchase order |
 | `GET` | `/purchase-orders` | List purchase orders |
 | `GET` | `/purchase-orders/{orderNumber}` | Retrieve purchase order and lines |
@@ -118,12 +120,15 @@ An insufficient-stock request returns `409 Conflict` and does not leave a partia
 
 ## Run locally
 
-Prerequisites: Java 21, Maven 3.9+, and Docker with Compose.
+Prerequisites: Java 21, Maven 3.9+, Node.js 22+, npm, and Docker with Compose.
 
 1. Start PostgreSQL: `docker compose up -d`
 2. Start the API: `mvn spring-boot:run`
-3. Check health: `curl http://localhost:8080/actuator/health`
-4. Run tests: `mvn test`
+3. In a second terminal, start the dashboard: `cd frontend && npm install && npm run dev`
+4. Open `http://localhost:5173`; Vite proxies `/api` requests to the Spring Boot API on port 8080.
+5. Check API health: `curl http://localhost:8080/actuator/health`
+6. Run backend tests: `mvn verify`
+7. Build the dashboard: `cd frontend && npm run build`
 
 Database configuration can be overridden with `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD`. The included credentials are for local development only.
 
@@ -139,8 +144,9 @@ Database configuration can be overridden with `DB_URL`, `DB_USERNAME`, and `DB_P
 - [x] Shipment processing with duplicate protection
 - [x] Inventory movement audit history
 - [x] Low-stock and out-of-stock inventory alerts
-- [ ] React + TypeScript operations dashboard
-- [ ] Prometheus/Grafana dashboards\n- [x] PostgreSQL-backed integration tests in GitHub Actions
+- [x] React + TypeScript operations dashboard
+- [ ] Prometheus/Grafana dashboards
+- [x] PostgreSQL-backed integration tests in GitHub Actions
 
 ## Author
 
