@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useAuth } from "./auth/AuthProvider";
+import { getAccessToken } from "./auth/token";
 
 type PageResult<T> = { content: T[]; page: number; size: number; totalElements: number; totalPages: number; first: boolean; last: boolean };
 type InventoryItem = {
@@ -29,7 +31,7 @@ type PurchaseOrder = {
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`/api/v1${path}`, {
     ...init,
-    headers: { "Content-Type": "application/json", ...init?.headers },
+    headers: { "Content-Type": "application/json", ...(getAccessToken() ? { Authorization: `Bearer ${getAccessToken()}` } : {}), ...init?.headers },
   });
   if (!response.ok) {
     const payload = await response.json().catch(() => null) as { message?: string } | null;
@@ -103,7 +105,10 @@ function App() {
     }
   }, []);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    if (!auth.isReady || (auth.enabled && !auth.isAuthenticated)) return;
+    void refresh();
+  }, [refresh, auth.enabled, auth.isAuthenticated, auth.isReady]);
 
   const totals = useMemo(() => ({
     units: inventory.reduce((sum, item) => sum + item.onHand, 0),
@@ -202,7 +207,7 @@ function App() {
           <span className="brand-mark">D</span>
           <span>deviceflow<span className="brand-dot">.</span></span>
         </a>
-        <div className="topbar-right"><span className="live-dot" /> Operations workspace <span className="version">API v1</span></div>
+        <div className="topbar-right"><span className="live-dot" /> Operations workspace <span className="version">API v1</span>{auth.enabled && (auth.isAuthenticated ? <><span className="version">{String(auth.user?.profile.preferred_username ?? "Signed in")}</span><button className="button button-secondary" onClick={() => void auth.logout()}>Sign out</button></> : <button className="button button-primary" onClick={() => void auth.login()} disabled={!auth.isReady}>Sign in</button>)}</div>
       </header>
 
       <section className="page-heading">
@@ -217,6 +222,8 @@ function App() {
       </section>
 
       {error && <div className="error-banner" role="alert"><span>{error}</span><button onClick={() => setError("")}>Dismiss</button></div>}
+
+      {auth.enabled && !auth.isAuthenticated && <div className="panel" role="status"><strong>Sign in to access operations.</strong><p>DeviceFlow uses Keycloak OpenID Connect. Your API access is determined by your assigned role.</p></div>}
 
       <section className="metric-grid" aria-label="Operations summary">
         <Metric label="Units on hand" value={totals.units} note={`${inventory.length} SKU / warehouse records`} icon="▦" />
