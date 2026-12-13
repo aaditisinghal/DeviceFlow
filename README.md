@@ -25,6 +25,10 @@ The application is a modular Spring Boot service backed by PostgreSQL. Implement
 - Per-request correlation IDs propagated through the `X-Request-ID` response header and application logs.
 - Multi-stage API container image that runs as a non-root user and includes a readiness health check.
 
+## Dependency maintenance
+
+Dependabot checks the Maven, frontend npm, Docker, and GitHub Actions dependencies weekly and opens focused update pull requests. Dependency updates are reviewed and validated by the same CI workflow before merging.
+
 ## Technology
 
 | Area | Technology |
