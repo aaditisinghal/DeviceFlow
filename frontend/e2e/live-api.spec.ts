@@ -24,7 +24,9 @@ test("uses the live API and database for receipt, reservation, and shipment", as
 
   const order = page.locator(".order-row").filter({ hasText: orderNumber });
   await expect(order).toContainText("RESERVED");
-  await expect(page.locator(".inventory-panel").getByText("4", { exact: true })).toBeVisible();
+  await expect(order).toBeVisible();
+  await expect(page.locator(".inventory-panel").getByRole("row", { name: sku })
+    .getByRole("cell", { name: "4", exact: true })).toBeVisible();
 
   const shipmentResponsePromise = page.waitForResponse((response) =>
     response.url().includes(`/api/v1/orders/${encodeURIComponent(orderNumber)}/shipments`)

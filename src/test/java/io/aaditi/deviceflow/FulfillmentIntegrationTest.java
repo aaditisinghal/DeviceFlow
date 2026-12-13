@@ -86,6 +86,21 @@ class FulfillmentIntegrationTest {
     }
 
     @Test
+    void shipmentLookupReturnsOrderDetailsAfterReadTransactionCompletes() throws Exception {
+        inventory.receive("PHONE-SHIP-LOOKUP", "ATL-01", 5);
+        orders.create("ORD-SHIP-LOOKUP", List.of(
+                new CustomerOrderService.LineInput("PHONE-SHIP-LOOKUP", "ATL-01", 2)));
+        shipments.ship("ORD-SHIP-LOOKUP", "SHP-SHIP-LOOKUP");
+
+        mockMvc.perform(get("/api/v1/shipments/SHP-SHIP-LOOKUP"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.shipmentNumber").value("SHP-SHIP-LOOKUP"))
+                .andExpect(jsonPath("$.orderNumber").value("ORD-SHIP-LOOKUP"))
+                .andExpect(jsonPath("$.orderStatus").value("SHIPPED"))
+                .andExpect(jsonPath("$.status").value("SHIPPED"));
+    }
+
+    @Test
     void failedMultiLineReservationRollsBackEarlierStockAndOrderWrites() {
         inventory.receive("PHONE-INT-A", "ATL-01", 4);
 
