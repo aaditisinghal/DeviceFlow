@@ -97,7 +97,8 @@ Base path: `/api/v1`
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/inventory` | List inventory records |
+| `GET` | `/inventory` | List inventory records (legacy unpaged response) |
+| `GET` | `/inventory/page?page=0&size=25` | Retrieve bounded, pageable inventory records |
 | `GET` | `/inventory/{sku}?warehouse=ATL-01` | Retrieve one SKU at a warehouse |
 | `POST` | `/inventory/receipts` | Add received stock directly |
 | `POST` | `/inventory/reservations` | Reserve available stock directly |
@@ -131,7 +132,7 @@ An insufficient-stock request returns `409 Conflict` and does not leave a partia
 
 ## API documentation
 
-With the API running, interactive Swagger UI is available at `http://localhost:8080/swagger-ui.html`; the OpenAPI document is available at `http://localhost:8080/v3/api-docs`. The movement timeline, customer orders, and purchase orders have paginated endpoints. Page numbers are zero-based and page size is limited to 100. Movement SKU/warehouse filters must be provided together. The order endpoints fetch page IDs first and then load their lines in a separate query, avoiding collection-fetch pagination in the database. Existing unpaged list endpoints remain available for dashboard compatibility.
+With the API running, interactive Swagger UI is available at `http://localhost:8080/swagger-ui.html`; the OpenAPI document is available at `http://localhost:8080/v3/api-docs`. Inventory, movement history, customer orders, and purchase orders have paginated endpoints. Page numbers are zero-based and page size is limited to 100. Movement SKU/warehouse filters must be provided together. The order endpoints fetch page IDs first and then load their lines in a separate query, avoiding collection-fetch pagination in the database. Existing unpaged list endpoints remain available for dashboard compatibility.
 
 ## Run locally
 
@@ -166,7 +167,8 @@ To run the API from your IDE instead of the container, start only PostgreSQL wit
 - [x] Prometheus inventory gauges
 - [x] Provisioned Grafana inventory dashboard
 - [x] PostgreSQL-backed integration tests in GitHub Actions
-- [x] Paginated inventory movement, customer-order, and purchase-order endpoints
+- [x] Paginated inventory, movement, customer-order, and purchase-order endpoints
+- [x] Operations dashboard loads inventory, movement history, and order lists through bounded page APIs
 - [x] Operations dashboard consumes paginated APIs and loads all order pages without unbounded list endpoints
 - [x] OpenAPI documentation and bounded page-size validation
 - [x] Non-root API container image and Compose health dependencies

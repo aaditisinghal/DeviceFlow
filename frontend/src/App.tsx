@@ -76,7 +76,7 @@ function App() {
   const refresh = useCallback(async () => {
     try {
       const [stock, stockAlerts, history, customerOrders, vendorOrders] = await Promise.all([
-        api<InventoryItem[]>("/inventory"),
+        fetchAllPages<InventoryItem>("/inventory/page"),
         api<InventoryAlert[]>("/inventory/alerts?threshold=5"),
         api<PageResult<Movement>>("/inventory/movements/page?page=0&size=8"),
         fetchAllPages<CustomerOrder>("/orders/page"),

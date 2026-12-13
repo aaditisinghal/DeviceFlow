@@ -43,6 +43,21 @@ class OperationalPaginationIntegrationTest {
         inventoryRepository.deleteAll();
     }
 
+
+    @Test
+    void inventoryPagesAreStableBoundedAndIncludeQuantities() throws Exception {
+        inventoryService.receive("PAGE-STOCK-B", "ATL-01", 7);
+        inventoryService.receive("PAGE-STOCK-A", "NYC-01", 4);
+        mockMvc.perform(get("/api/v1/inventory/page").param("page", "0").param("size", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].sku").value("PAGE-STOCK-A"))
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.totalPages").value(2));
+        mockMvc.perform(get("/api/v1/inventory/page").param("size", "101"))
+                .andExpect(status().isBadRequest());
+    }
+
     @Test
     void customerOrderPagesAreBoundedAndIncludeLines() throws Exception {
         inventoryService.receive("PAGE-SKU-1", "ATL-01", 2);
