@@ -27,7 +27,7 @@ The application is a modular Spring Boot service backed by PostgreSQL. Implement
 
 ## Dependency maintenance
 
-Dependabot checks the Maven, frontend npm, Docker, and GitHub Actions dependencies weekly and opens focused update pull requests. Dependency updates are reviewed and validated by the same CI workflow before merging.
+Dependency updates are handled as focused, reviewed changes and validated by the same CI workflow. Automated dependency pull requests are not enabled for this repository.
 
 ## Technology
 
