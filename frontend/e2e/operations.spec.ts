@@ -112,7 +112,7 @@ test("shows inventory health and recent activity", async ({ page }) => {
 test("creates a customer order and ships the reservation", async ({ page }) => {
   await page.getByLabel("Order number").fill("ORD-E2E-100");
   await page.getByLabel("SKU", { exact: true }).first().fill("PHONE-001");
-  await page.getByLabel("Warehouse").fill("ATL-01");
+  await page.getByLabel("Warehouse", { exact: true }).fill("ATL-01");
   await page.getByLabel("Qty").first().fill("2");
   await page.getByRole("button", { name: "Reserve stock" }).click();
 
@@ -127,7 +127,7 @@ test("creates a customer order and ships the reservation", async ({ page }) => {
 test("cancels a customer order and releases its reservation", async ({ page }) => {
   await page.getByLabel("Order number").fill("ORD-E2E-101");
   await page.getByLabel("SKU", { exact: true }).first().fill("PHONE-001");
-  await page.getByLabel("Warehouse").fill("ATL-01");
+  await page.getByLabel("Warehouse", { exact: true }).fill("ATL-01");
   await page.getByLabel("Qty").first().fill("1");
   await page.getByRole("button", { name: "Reserve stock" }).click();
 
