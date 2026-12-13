@@ -51,6 +51,7 @@ This document records the reasoning behind the main implementation choices in De
 - Inventory, stock alerts, movement history, customer orders, and purchase orders have paginated endpoints.
 - Stock alerts are filtered in PostgreSQL using `on_hand - reserved <= threshold` before pagination.
 - Customer and purchase order endpoints page parent IDs first, then fetch the page's lines separately. This avoids Hibernate's in-memory pagination behavior for collection fetch joins.
+- Composite indexes on `(created_at DESC, id DESC)` support stable customer-order and purchase-order page traversal.
 - The operations dashboard requests pages in batches of at most five concurrent page requests. Legacy unpaged endpoints remain for compatibility.
 
 **Consequences:** Each API response is bounded and sorting is deterministic. The dashboard currently assembles all pages for its overview metrics and lists; a future very-large-data UI can move to user-driven page navigation or cursor-based pagination.
