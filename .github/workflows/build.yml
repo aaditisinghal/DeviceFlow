@@ -42,23 +42,39 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npm run build
-      - name: Install Playwright browser
-        working-directory: frontend
-        run: npx playwright install --with-deps chromium
-      - name: Run dashboard browser tests
-        working-directory: frontend
-        run: npm run test:e2e
       - name: Set up Java
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - name: Run tests
+      - name: Run backend tests
         run: mvn --batch-mode verify
         env:
           DB_URL: jdbc:postgresql://localhost:5432/deviceflow
           DB_USERNAME: deviceflow
           DB_PASSWORD: deviceflow_local
+      - name: Start API for live browser tests
+        run: |
+          java -jar target/deviceflow-0.1.0-SNAPSHOT.jar > /tmp/deviceflow-api.log 2>&1 &
+          echo $! > /tmp/deviceflow-api.pid
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:8080/actuator/health/readiness > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/deviceflow-api.log
+          exit 1
+        env:
+          DB_URL: jdbc:postgresql://localhost:5432/deviceflow
+          DB_USERNAME: deviceflow
+          DB_PASSWORD: deviceflow_local
+      - name: Install Playwright browser
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+      - name: Run dashboard browser tests
+        working-directory: frontend
+        run: npm run test:e2e
       - name: Build API container image
         run: docker build --tag deviceflow:ci .

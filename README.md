@@ -178,6 +178,7 @@ To run the API from your IDE instead of the container, start only PostgreSQL wit
 - [x] Provisioned Grafana inventory dashboard
 - [x] PostgreSQL-backed integration tests in GitHub Actions
 - [x] Playwright browser tests for dashboard inventory, order reservation/shipping/cancellation, and procurement receiving
+- [x] Live API/database browser test covering stock receipt, dashboard reservation, shipment, and persisted inventory balances
 - [x] Paginated inventory, movement, customer-order, and purchase-order endpoints
 - [x] Operations dashboard loads inventory, stock alerts, movement history, and order lists through bounded page APIs
 - [x] Operations dashboard consumes paginated APIs and loads all order pages without unbounded list endpoints
@@ -191,7 +192,7 @@ To run the API from your IDE instead of the container, start only PostgreSQL wit
 The core workflows and local operations stack are implemented. The following items are intentionally left as the next milestones before treating this as a production deployment:
 
 - [ ] Add authentication and role-based authorization before exposing the operations API to multiple users or the public internet.
-- [ ] Extend browser end-to-end coverage to run against a live API/database in addition to the deterministic mocked API workflow tests.
+
 - [ ] Load-test hot-SKU reservation contention, concurrent idempotent retries, and large paginated datasets.
 - [ ] Add a deployment pipeline with managed PostgreSQL, environment-specific configuration, and managed secrets.
 - [ ] Add distributed tracing and centralized log aggregation; request correlation IDs are currently available as a foundation.
