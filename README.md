@@ -20,6 +20,7 @@ The application is a modular Spring Boot service backed by PostgreSQL. Implement
 - Inventory movement records for receipts, reservations, releases, and shipments.
 - Flyway-managed schema and database-enforced quantity invariants.
 - Spring Boot Actuator health/readiness probes and Prometheus inventory gauges.
+- Per-request correlation IDs propagated through the `X-Request-ID` response header and application logs.
 - Multi-stage API container image that runs as a non-root user and includes a readiness health check.
 
 ## Technology
@@ -126,7 +127,7 @@ curl -X POST http://localhost:8080/api/v1/orders \
   -d '{"orderNumber":"ORD-2001","lines":[{"sku":"PHONE-001","warehouseCode":"ATL-01","quantity":2},{"sku":"TABLET-002","warehouseCode":"ATL-01","quantity":1}]}'
 ```
 
-An insufficient-stock request returns `409 Conflict` and does not leave a partially reserved order.
+An insufficient-stock request returns `409 Conflict` and does not leave a partially reserved order. Every API response includes an `X-Request-ID` header. Clients may supply a safe request ID using the same header; otherwise, the API generates a UUID. The ID is also included in application log lines to help trace a request across service operations.
 
 ## API documentation
 
@@ -170,6 +171,7 @@ To run the API from your IDE instead of the container, start only PostgreSQL wit
 - [x] OpenAPI documentation and bounded page-size validation
 - [x] Non-root API container image and Compose health dependencies
 - [x] Actuator readiness/liveness probes and graceful API shutdown
+- [x] Request correlation IDs in API responses and application logs
 
 ## Author
 

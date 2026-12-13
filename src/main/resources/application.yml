@@ -16,6 +16,9 @@ spring:
     enabled: true
   lifecycle:
     timeout-per-shutdown-phase: 20s
+logging:
+  pattern:
+    level: "%5p [requestId:%X{requestId}]"
 server:
   port: ${PORT:8080}
   shutdown: graceful
