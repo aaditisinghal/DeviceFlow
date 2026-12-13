@@ -17,7 +17,7 @@ The application is a modular Spring Boot service backed by PostgreSQL. Implement
 - Order cancellation that releases the associated reservations.
 - Shipment processing that atomically consumes reserved stock across every order line.
 - Shipment-number idempotency and a one-shipment-per-order database constraint.
-- Inventory movement records for receipts, reservations, releases, and shipments.
+- Inventory movement records for receipts, reservations, releases, and shipments, with database-enforced quantity-delta and snapshot invariants.
 - Flyway-managed schema and database-enforced quantity invariants.
 - Spring Boot Actuator health/readiness probes and Prometheus inventory gauges.
 - Per-request correlation IDs propagated through the `X-Request-ID` response header and application logs.

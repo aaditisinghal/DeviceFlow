@@ -24,8 +24,9 @@ This document records the reasoning behind the main implementation choices in De
 - For first receipts, insert the SKU/warehouse key with PostgreSQL `ON CONFLICT DO NOTHING`, then lock and update the single row. This avoids the race where two first receipts both observe a missing row.
 - Process multi-line inventory changes in deterministic SKU then warehouse order to reduce deadlock risk.
 - Keep order state, stock quantities, and movement audit writes inside the same transaction.
+- Database constraints validate that each audit movement's quantity matches its before/after stock delta and that reserved quantities never exceed on-hand quantities in either snapshot.
 
-**Consequences:** PostgreSQL provides the serialization point for stock changes. The trade-off is row-lock contention for hot SKUs; metrics and load testing should guide any future move to finer-grained allocation strategies.
+**Consequences:** PostgreSQL provides the serialization point for stock changes and rejects malformed movement audit rows. The trade-off is row-lock contention for hot SKUs; metrics and load testing should guide any future move to finer-grained allocation strategies.
 
 ## ADR-003: Enforce idempotency with durable database keys
 
