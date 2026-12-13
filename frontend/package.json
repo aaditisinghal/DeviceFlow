@@ -18,7 +18,7 @@
     "@types/react-dom": "^19.1.7",
     "@vitejs/plugin-react": "^5.0.4",
     "typescript": "~5.9.2",
-    "vite": "^7.1.7",
+    "vite": "^8.4.2",
     "@playwright/test": "1.55.0"
   }
 }
