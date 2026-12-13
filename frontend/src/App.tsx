@@ -43,11 +43,18 @@ async function fetchAllPages<T>(path: string): Promise<T[]> {
   const separator = path.includes("?") ? "&" : "?";
   const first = await api<PageResult<T>>(`${path}${separator}page=0&size=100`);
   if (first.totalPages <= 1) return first.content;
-  const remaining = await Promise.all(
-    Array.from({ length: first.totalPages - 1 }, (_, index) =>
-      api<PageResult<T>>(`${path}${separator}page=${index + 1}&size=100`),
-    ),
-  );
+  const remaining: PageResult<T>[] = [];
+  const maxConcurrentPages = 5;
+  for (let offset = 1; offset < first.totalPages; offset += maxConcurrentPages) {
+    const pageNumbers = Array.from(
+      { length: Math.min(maxConcurrentPages, first.totalPages - offset) },
+      (_, index) => offset + index,
+    );
+    const batch = await Promise.all(pageNumbers.map((page) =>
+      api<PageResult<T>>(`${path}${separator}page=${page}&size=100`),
+    ));
+    remaining.push(...batch);
+  }
   return [...first.content, ...remaining.flatMap((page) => page.content)];
 }
 
