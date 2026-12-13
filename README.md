@@ -1,5 +1,7 @@
 # DeviceFlow
 
+![Build](https://github.com/aaditisinghal/DeviceFlow/actions/workflows/build.yml/badge.svg?branch=main)
+
 **DeviceFlow** is a device procurement, inventory, and fulfillment platform that models operational workflows across a telecommunications supply chain.
 
 The application is a modular Spring Boot service backed by PostgreSQL. Implemented workflows include inventory operations, vendor procurement receipts, customer order reservations, shipment processing, and inventory movement history.
@@ -177,6 +179,18 @@ To run the API from your IDE instead of the container, start only PostgreSQL wit
 - [x] Non-root API container image and Compose health dependencies
 - [x] Actuator readiness/liveness probes and graceful API shutdown
 - [x] Request correlation IDs in API responses and application logs
+
+## Remaining hardening
+
+The core workflows and local operations stack are implemented. The following items are intentionally left as the next milestones before treating this as a production deployment:
+
+- [ ] Add authentication and role-based authorization before exposing the operations API to multiple users or the public internet.
+- [ ] Add browser-based end-to-end tests for procurement, reservation, cancellation, and shipment workflows.
+- [ ] Load-test hot-SKU reservation contention, concurrent idempotent retries, and large paginated datasets.
+- [ ] Add a deployment pipeline with managed PostgreSQL, environment-specific configuration, and managed secrets.
+- [ ] Add distributed tracing and centralized log aggregation; request correlation IDs are currently available as a foundation.
+
+The current Compose setup is a local development/demo environment. Its default credentials are not suitable for a publicly exposed deployment.
 
 ## Author
 
