@@ -165,8 +165,11 @@ To run the API from your IDE instead of the container, start only PostgreSQL wit
 - [x] Prometheus inventory gauges
 - [x] Provisioned Grafana inventory dashboard
 - [x] PostgreSQL-backed integration tests in GitHub Actions
-- [x] Paginated customer-order and purchase-order endpoints
+- [x] Paginated inventory movement, customer-order, and purchase-order endpoints
+- [x] Operations dashboard consumes paginated APIs and loads all order pages without unbounded list endpoints
+- [x] OpenAPI documentation and bounded page-size validation
 - [x] Non-root API container image and Compose health dependencies
+- [x] Actuator readiness/liveness probes and graceful API shutdown
 
 ## Author
 

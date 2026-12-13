@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 
+type PageResult<T> = { content: T[]; page: number; size: number; totalElements: number; totalPages: number; first: boolean; last: boolean };
 type InventoryItem = {
   id: number; sku: string; warehouseCode: string; onHand: number;
   reserved: number; available: number; updatedAt: string;
@@ -38,6 +39,17 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
   return response.json() as Promise<T>;
 }
 
+async function fetchAllPages<T>(path: string): Promise<T[]> {
+  const first = await api<PageResult<T>>(`${path}?page=0&size=100`);
+  if (first.totalPages <= 1) return first.content;
+  const remaining = await Promise.all(
+    Array.from({ length: first.totalPages - 1 }, (_, index) =>
+      api<PageResult<T>>(`${path}?page=${index + 1}&size=100`),
+    ),
+  );
+  return [...first.content, ...remaining.flatMap((page) => page.content)];
+}
+
 function formatDate(value: string) {
   return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 }
@@ -66,13 +78,13 @@ function App() {
       const [stock, stockAlerts, history, customerOrders, vendorOrders] = await Promise.all([
         api<InventoryItem[]>("/inventory"),
         api<InventoryAlert[]>("/inventory/alerts?threshold=5"),
-        api<Movement[]>("/inventory/movements"),
-        api<CustomerOrder[]>("/orders"),
-        api<PurchaseOrder[]>("/purchase-orders"),
+        api<PageResult<Movement>>("/inventory/movements/page?page=0&size=8"),
+        fetchAllPages<CustomerOrder>("/orders/page"),
+        fetchAllPages<PurchaseOrder>("/purchase-orders/page"),
       ]);
       setInventory(stock);
       setAlerts(stockAlerts);
-      setMovements(history.slice(0, 8));
+      setMovements(history.content);
       setOrders(customerOrders);
       setPurchaseOrders(vendorOrders);
       setError("");
