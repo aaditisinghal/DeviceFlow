@@ -16,7 +16,7 @@ public interface InventoryRepository extends JpaRepository<InventoryItem, Long> 
     List<InventoryItem> findAllByOrderBySkuAscWarehouseCodeAsc();
     Optional<InventoryItem> findBySkuAndWarehouseCode(String sku, String warehouseCode);
 
-    @Query(value = "SELECT * FROM inventory WHERE (on_hand - reserved) <= :threshold",
+    @Query(value = "SELECT * FROM inventory WHERE (on_hand - reserved) <= :threshold ORDER BY sku ASC, warehouse_code ASC, id ASC",
             countQuery = "SELECT COUNT(*) FROM inventory WHERE (on_hand - reserved) <= :threshold",
             nativeQuery = true)
     Page<InventoryItem> findAlertCandidates(@Param("threshold") int threshold, Pageable pageable);
