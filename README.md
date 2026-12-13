@@ -91,6 +91,8 @@ Creating a customer order reserves every requested SKU/warehouse line in one tra
 
 Shipping a reserved order consumes every line's reserved and on-hand quantity in one transaction, changes the order status to `SHIPPED`, and creates a shipment record. Repeating the same shipment number for the same order returns the existing shipment without consuming stock again. A database uniqueness constraint also prevents a second shipment for the order.
 
+Detailed rationale for the modular architecture, inventory locking, idempotency, pagination, and observability is documented in [Architecture decisions](docs/architecture-decisions.md).
+
 ## API
 
 Base path: `/api/v1`
