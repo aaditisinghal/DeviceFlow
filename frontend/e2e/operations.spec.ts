@@ -103,7 +103,7 @@ test.beforeEach(async ({ page }) => {
 
 test("shows inventory health and recent activity", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Operations overview" })).toBeVisible();
-  await expect(page.getByText("PHONE-001")).toBeVisible();
+  await expect(page.locator(".inventory-panel").getByText("PHONE-001")).toBeVisible();
   await expect(page.getByText("Units on hand")).toBeVisible();
   await expect(page.getByText("Inventory activity")).toBeVisible();
   await expect(page.getByText("RECEIPT", { exact: true })).toBeVisible();
@@ -121,6 +121,21 @@ test("creates a customer order and ships the reservation", async ({ page }) => {
   await order.getByRole("button", { name: "Ship" }).click();
   await expect(order).toContainText("SHIPPED");
   await expect(order.getByRole("button", { name: "Ship" })).toHaveCount(0);
+});
+
+
+test("cancels a customer order and releases its reservation", async ({ page }) => {
+  await page.getByLabel("Order number").fill("ORD-E2E-101");
+  await page.getByLabel("SKU", { exact: true }).first().fill("PHONE-001");
+  await page.getByLabel("Warehouse").fill("ATL-01");
+  await page.getByLabel("Qty").first().fill("1");
+  await page.getByRole("button", { name: "Reserve stock" }).click();
+
+  const order = page.locator(".order-row").filter({ hasText: "ORD-E2E-101" });
+  await expect(order).toContainText("RESERVED");
+  await order.getByRole("button", { name: "Cancel" }).click();
+  await expect(order).toContainText("CANCELLED");
+  await expect(order.getByRole("button", { name: "Cancel" })).toHaveCount(0);
 });
 
 test("creates, acknowledges, and receives a purchase order", async ({ page }) => {

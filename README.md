@@ -37,7 +37,7 @@ The application is a modular Spring Boot service backed by PostgreSQL. Implement
 | Database | PostgreSQL 17 |
 | Schema migrations | Flyway |
 | Validation | Jakarta Bean Validation |
-| Testing | JUnit 5, Mockito, Spring Boot Test |
+| Testing | JUnit 5, Mockito, Spring Boot Test, Playwright |
 | Local environment | Docker Compose, Maven |
 | Container runtime | Multi-stage Docker build, non-root JRE image |
 | Metrics | Micrometer, Prometheus |
@@ -151,6 +151,7 @@ Prerequisites: Docker with Compose, Node.js 22+, and npm. Java 21 and Maven 3.9+
 6. Open Prometheus at `http://localhost:9090` and Grafana at `http://localhost:3000` (local default login: `admin` / `admin`).
 7. Run backend tests: `mvn verify`.
 8. Build the dashboard: `cd frontend && npm run build`.
+9. Run dashboard browser tests: `cd frontend && npx playwright install chromium && npm run test:e2e`.
 
 Optionally copy `.env.example` to `.env` and change the local values before starting Compose. Compose reads `.env` automatically; set `DB_PASSWORD` and `GRAFANA_ADMIN_PASSWORD` in the shell or file to override development defaults. The included credentials are for local development only. The API container uses a dedicated unprivileged user, a JRE-only runtime stage, and an Actuator readiness health check. Compose persists PostgreSQL, Prometheus, and Grafana data in named volumes.
 
@@ -172,6 +173,7 @@ To run the API from your IDE instead of the container, start only PostgreSQL wit
 - [x] Prometheus inventory gauges
 - [x] Provisioned Grafana inventory dashboard
 - [x] PostgreSQL-backed integration tests in GitHub Actions
+- [x] Playwright browser tests for dashboard inventory, order reservation/shipping/cancellation, and procurement receiving
 - [x] Paginated inventory, movement, customer-order, and purchase-order endpoints
 - [x] Operations dashboard loads inventory, stock alerts, movement history, and order lists through bounded page APIs
 - [x] Operations dashboard consumes paginated APIs and loads all order pages without unbounded list endpoints
@@ -185,7 +187,7 @@ To run the API from your IDE instead of the container, start only PostgreSQL wit
 The core workflows and local operations stack are implemented. The following items are intentionally left as the next milestones before treating this as a production deployment:
 
 - [ ] Add authentication and role-based authorization before exposing the operations API to multiple users or the public internet.
-- [ ] Add browser-based end-to-end tests for procurement, reservation, cancellation, and shipment workflows.
+- [ ] Extend browser end-to-end coverage to run against a live API/database in addition to the deterministic mocked API workflow tests.
 - [ ] Load-test hot-SKU reservation contention, concurrent idempotent retries, and large paginated datasets.
 - [ ] Add a deployment pipeline with managed PostgreSQL, environment-specific configuration, and managed secrets.
 - [ ] Add distributed tracing and centralized log aggregation; request correlation IDs are currently available as a foundation.
