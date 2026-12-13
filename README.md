@@ -153,7 +153,7 @@ Prerequisites: Docker with Compose, Node.js 22+, and npm. Java 21 and Maven 3.9+
 8. Build the dashboard: `cd frontend && npm run build`.
 9. Run dashboard browser tests: `cd frontend && npx playwright install chromium && npm run test:e2e`.
 
-Optionally copy `.env.example` to `.env` and change the local values before starting Compose. Compose reads `.env` automatically; set `DB_PASSWORD` and `GRAFANA_ADMIN_PASSWORD` in the shell or file to override development defaults. The included credentials are for local development only. The API container uses a dedicated unprivileged user, a JRE-only runtime stage, and an Actuator readiness health check. Compose persists PostgreSQL, Prometheus, and Grafana data in named volumes.
+Optionally copy `.env.example` to `.env` and change the local values before starting Compose. Compose reads `.env` automatically; set `DB_PASSWORD` and `GRAFANA_ADMIN_PASSWORD` in the shell or file to override development defaults. The included credentials are for local development only. The API container uses a dedicated unprivileged user, a JRE-only runtime stage, and an Actuator readiness health check. Compose binds PostgreSQL, API, Prometheus, and Grafana ports to `127.0.0.1` so the development stack is not exposed on external network interfaces. Compose persists PostgreSQL, Prometheus, and Grafana data in named volumes.
 
 To run the API from your IDE instead of the container, start only PostgreSQL with `docker compose up -d postgres`, then run `mvn spring-boot:run`. The same `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` environment variables can override the local database settings.
 
