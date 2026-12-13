@@ -70,6 +70,7 @@ jobs:
           DB_URL: jdbc:postgresql://localhost:5432/deviceflow
           DB_USERNAME: deviceflow
           DB_PASSWORD: deviceflow_local
+          DEVICEFLOW_SECURITY_ENABLED: false
       - name: Install Playwright browser
         working-directory: frontend
         run: npx playwright install --with-deps chromium

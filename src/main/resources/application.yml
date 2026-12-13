@@ -37,3 +37,11 @@ springdoc:
     path: /swagger-ui.html
   api-docs:
     path: /v3/api-docs
+
+# API authentication is enabled by default. Supply the issuer and API audience for your OIDC provider.
+deviceflow:
+  security:
+    enabled: ${DEVICEFLOW_SECURITY_ENABLED:true}
+    issuer-uri: ${OIDC_ISSUER_URI:http://localhost:8081/realms/deviceflow}
+    audience: ${OIDC_AUDIENCE:deviceflow-api}
+    allowed-origins: ${DASHBOARD_ORIGINS:http://localhost:5173}

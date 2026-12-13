@@ -205,3 +205,25 @@ The current Compose setup is a local development/demo environment. Its default c
 
 - GitHub: [@aaditisinghal](https://github.com/aaditisinghal)
 - LinkedIn: [Aaditi Singhal](https://linkedin.com/in/aaditisinghal/)
+
+
+## API authentication and authorization
+
+The API now uses Spring Security's OAuth 2.0 Resource Server support. Authentication is enabled by default and the API validates JWT access tokens issued by an OpenID Connect provider. Configure these environment variables for the provider and API registration:
+
+- `OIDC_ISSUER_URI`: exact issuer URL (local Keycloak is planned for the next setup stage; default `http://localhost:8081/realms/deviceflow`).
+- `OIDC_AUDIENCE`: expected API audience (default `deviceflow-api`).
+- `DASHBOARD_ORIGINS`: comma-separated allowed browser origins (default `http://localhost:5173`).
+- `DEVICEFLOW_SECURITY_ENABLED`: defaults to `true`; only set to `false` for isolated local test harnesses that cannot yet obtain OIDC tokens. Never disable it in a deployed environment.
+
+The API validates token signature, issuer, expiry/not-before claims, and audience. Keycloak realm roles in `realm_access.roles` map to Spring authorities:
+
+| Role | Access |
+| --- | --- |
+| `VIEWER` | Read inventory, alerts, movement history, purchase orders, orders, and shipments |
+| `OPERATOR` | Viewer access plus operational API writes |
+| `ADMIN` | Operator access; reserved for future administrative endpoints |
+
+Health probes and OpenAPI documentation are public. Other unmatched routes are denied by default. Prometheus and other actuator endpoints are not made public by the API security rules.
+
+The test profile disables the external identity-provider dependency so database-backed domain tests remain deterministic. Dedicated security integration tests exercise unauthenticated, viewer, and operator requests against the real authorization filter chain. The current CI live-dashboard harness explicitly disables API authentication until the OIDC browser-login stage is added; that harness setting is not a production configuration.

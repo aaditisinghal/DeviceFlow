@@ -1,0 +1,74 @@
+package io.aaditi.deviceflow;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.security.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest(properties = {
+        "deviceflow.security.enabled=true",
+        "deviceflow.security.issuer-uri=https://issuer.example.test/realms/deviceflow",
+        "deviceflow.security.audience=deviceflow-api"
+})
+@AutoConfigureMockMvc
+class ApiSecurityIntegrationTest {
+    @Autowired MockMvc mockMvc;
+
+    @MockBean JwtDecoder jwtDecoder;
+
+    @Test
+    void rejectsRequestsWithoutBearerAuthentication() throws Exception {
+        mockMvc.perform(get("/api/v1/inventory"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void viewerCanReadButCannotWriteInventory() throws Exception {
+        mockMvc.perform(get("/api/v1/inventory")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_VIEWER"))))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/v1/inventory/receipts")
+                        .contentType("application/json")
+                        .content("""
+                                {"sku":"SECURITY-VIEWER","warehouseCode":"ATL-01","quantity":1}
+                                """)
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_VIEWER"))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void operatorCanAccessOperationalWriteEndpoints() throws Exception {
+        mockMvc.perform(post("/api/v1/inventory/receipts")
+                        .contentType("application/json")
+                        .content("""
+                                {"sku":"SECURITY-OPERATOR","warehouseCode":"ATL-01","quantity":2}
+                                """)
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_OPERATOR"))))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void adminCanReadOperationalData() throws Exception {
+        mockMvc.perform(get("/api/v1/inventory")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void healthAndOpenApiRemainPublic() throws Exception {
+        mockMvc.perform(get("/actuator/health"))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk());
+    }
+}

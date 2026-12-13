@@ -1,0 +1,3 @@
+deviceflow:
+  security:
+    enabled: false
