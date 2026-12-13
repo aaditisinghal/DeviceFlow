@@ -17,7 +17,7 @@ import java.util.regex.Pattern;
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class RequestCorrelationIdFilter extends OncePerRequestFilter {
-    static final String HEADER_NAME = "X-Request-ID";
+    public static final String HEADER_NAME = "X-Request-ID";
     private static final Pattern SAFE_ID = Pattern.compile("[A-Za-z0-9._-]{1,64}");
 
     @Override
