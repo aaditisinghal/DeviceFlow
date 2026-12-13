@@ -103,12 +103,14 @@ Base path: `/api/v1`
 | `GET` | `/inventory/movements?sku=PHONE-001&warehouse=ATL-01` | Filter movement history by SKU and warehouse |
 | `GET` | `/inventory/alerts?threshold=5` | List low-stock and out-of-stock inventory alerts |
 | `POST` | `/purchase-orders` | Create a purchase order |
-| `GET` | `/purchase-orders` | List purchase orders |
+| `GET` | `/purchase-orders` | List purchase orders (legacy unpaged response) |
+| `GET` | `/purchase-orders/page?page=0&size=25` | Retrieve bounded, pageable purchase orders |
 | `GET` | `/purchase-orders/{orderNumber}` | Retrieve purchase order and lines |
 | `POST` | `/purchase-orders/{orderNumber}/acknowledge` | Record vendor acknowledgement |
 | `POST` | `/vendor-events/receipts` | Process a vendor receipt event |
 | `POST` | `/orders` | Create an order and reserve all lines |
-| `GET` | `/orders` | List customer orders |
+| `GET` | `/orders` | List customer orders (legacy unpaged response) |
+| `GET` | `/orders/page?page=0&size=25` | Retrieve bounded, pageable customer orders |
 | `GET` | `/orders/{orderNumber}` | Retrieve an order |
 | `POST` | `/orders/{orderNumber}/cancel` | Cancel an order and release reservations |
 | `POST` | `/orders/{orderNumber}/shipments` | Ship a reserved order using a unique shipment number |
@@ -126,7 +128,7 @@ An insufficient-stock request returns `409 Conflict` and does not leave a partia
 
 ## API documentation
 
-With the API running, interactive Swagger UI is available at `http://localhost:8080/swagger-ui.html`; the OpenAPI document is available at `http://localhost:8080/v3/api-docs`. The movement timeline also has a paginated endpoint. Page numbers are zero-based, page size is limited to 100, and SKU/warehouse filters must be provided together. Existing list endpoints remain available for the dashboard.
+With the API running, interactive Swagger UI is available at `http://localhost:8080/swagger-ui.html`; the OpenAPI document is available at `http://localhost:8080/v3/api-docs`. The movement timeline, customer orders, and purchase orders have paginated endpoints. Page numbers are zero-based and page size is limited to 100. Movement SKU/warehouse filters must be provided together. The order endpoints fetch page IDs first and then load their lines in a separate query, avoiding collection-fetch pagination in the database. Existing unpaged list endpoints remain available for dashboard compatibility.
 
 ## Run locally
 

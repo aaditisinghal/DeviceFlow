@@ -2,11 +2,17 @@ package io.aaditi.deviceflow.procurement;
 
 import io.aaditi.deviceflow.inventory.InventoryItem;
 import io.aaditi.deviceflow.inventory.InventoryService;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 public class PurchaseOrderService {
@@ -41,6 +47,16 @@ public class PurchaseOrderService {
     }
 
     @Transactional(readOnly = true)
+    public Page<PurchaseOrder> findPage(Pageable pageable) {
+        Page<Long> ids = purchaseOrders.findPageIds(pageable);
+        if (ids.isEmpty()) return new PageImpl<>(List.of(), pageable, ids.getTotalElements());
+        Map<Long, PurchaseOrder> byId = purchaseOrders.findAllWithLinesByIdIn(ids.getContent()).stream()
+                .collect(Collectors.toMap(PurchaseOrder::getId, Function.identity()));
+        List<PurchaseOrder> ordered = ids.getContent().stream().map(byId::get).toList();
+        return new PageImpl<>(ordered, pageable, ids.getTotalElements());
+    }
+
+    @Transactional(readOnly = true)
     public PurchaseOrder find(String orderNumber) {
         return purchaseOrders.findByOrderNumber(orderNumber)
                 .orElseThrow(() -> new PurchaseOrderConflictException("Purchase order not found: " + orderNumber));
@@ -63,7 +79,6 @@ public class PurchaseOrderService {
         Optional<VendorReceiptEvent> priorEvent = receiptEvents.findByEventId(eventId);
         if (priorEvent.isPresent()) return duplicateResult(priorEvent.get(), orderNumber, sku, warehouseCode, quantity);
 
-        // Serialize receipts for the same PO, then re-check idempotency after acquiring the lock.
         PurchaseOrder order = purchaseOrders.findForUpdate(orderNumber)
                 .orElseThrow(() -> new PurchaseOrderConflictException("Purchase order not found: " + orderNumber));
         priorEvent = receiptEvents.findByEventId(eventId);
