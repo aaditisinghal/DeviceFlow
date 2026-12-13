@@ -1,10 +1,11 @@
 import { expect, test } from "@playwright/test";
 
 test("uses the live API and database for receipt, reservation, and shipment", async ({ page, request }) => {
-  const sku = "LIVE-E2E-PHONE";
+  // Playwright retries share the same database, so each attempt needs isolated records.
+  const runId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const sku = `LIVE-E2E-${runId}`;
   const warehouseCode = "ATL-LIVE";
-  const orderNumber = "ORD-LIVE-E2E-001";
-  const shipmentNumber = `SHP-${orderNumber}`;
+  const orderNumber = `ORD-LIVE-${runId}`;
 
   const receipt = await request.post("http://127.0.0.1:8080/api/v1/inventory/receipts", {
     data: { sku, warehouseCode, quantity: 7 },
@@ -25,8 +26,15 @@ test("uses the live API and database for receipt, reservation, and shipment", as
   await expect(order).toContainText("RESERVED");
   await expect(page.locator(".inventory-panel").getByText("4", { exact: true })).toBeVisible();
 
+  const shipmentResponsePromise = page.waitForResponse((response) =>
+    response.url().includes(`/api/v1/orders/${encodeURIComponent(orderNumber)}/shipments`)
+    && response.request().method() === "POST",
+  );
   await order.getByRole("button", { name: "Ship" }).click();
+  const shipmentResponse = await shipmentResponsePromise;
+  expect(shipmentResponse.status()).toBe(201);
   await expect(order).toContainText("SHIPPED");
+  const createdShipment = await shipmentResponse.json();
 
   const inventory = await request.get(`http://127.0.0.1:8080/api/v1/inventory/${sku}?warehouse=${warehouseCode}`);
   expect(inventory.ok()).toBeTruthy();
@@ -35,7 +43,9 @@ test("uses the live API and database for receipt, reservation, and shipment", as
   expect(finalStock.reserved).toBe(0);
   expect(finalStock.available).toBe(4);
 
-  const shipment = await request.get(`http://127.0.0.1:8080/api/v1/shipments/${shipmentNumber}`);
-  expect(shipment.ok()).toBeTruthy();
+  const shipment = await request.get(
+    `http://127.0.0.1:8080/api/v1/shipments/${encodeURIComponent(createdShipment.shipmentNumber)}`,
+  );
+  expect(shipment.status(), await shipment.text()).toBe(200);
   expect((await shipment.json()).orderStatus).toBe("SHIPPED");
 });
