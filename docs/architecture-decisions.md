@@ -67,3 +67,31 @@ This document records the reasoning behind the main implementation choices in De
 - Every API response includes `X-Request-ID`. A safe incoming value is preserved; otherwise a UUID is generated. The ID is placed in the logging MDC and included in log lines.
 
 **Consequences:** Operators can correlate a client-visible request ID with application logs and monitor basic service health and inventory metrics. Distributed tracing and centralized log aggregation are not currently configured.
+
+## ADR-006: Authenticate API access with OIDC and enforce operational roles
+
+**Status:** Accepted; implementation is staged.
+
+**Context:** DeviceFlow currently exposes operational read and write endpoints without authentication. Before the dashboard or API is exposed beyond a trusted local development environment, callers need a verifiable identity and authorization must be enforced by the API rather than by hiding controls in the browser.
+
+**Decision:**
+
+- Use an external OpenID Connect identity provider. The React single-page application uses Authorization Code with PKCE; the API is an OAuth 2.0 resource server and validates signed access-token JWTs.
+- Configure the API with an explicit issuer and expected audience. Validate signature, issuer, audience, and token time claims. Missing or invalid production identity-provider configuration must fail closed; do not silently fall back to permit-all or a shared static password.
+- Keep access tokens in browser memory rather than local storage. The frontend may improve the user experience by hiding actions the current role cannot use, but backend authorization is authoritative.
+- Map only trusted provider role claims to Spring authorities. For the local Keycloak development realm, roles are represented by `realm_access.roles`; role mapping is explicit and tested.
+- Use three operational roles:
+  - `ROLE_VIEWER`: read inventory, alerts, movement history, purchase orders, customer orders, and shipment details.
+  - `ROLE_OPERATOR`: all viewer access plus stock receipts/reservations, purchase-order creation/acknowledgement/receiving, customer-order creation/cancellation, and shipment creation.
+  - `ROLE_ADMIN`: all operator access plus future administrative endpoints. No privileged admin-only business endpoint is implied until one exists.
+- Keep actuator health probes and API documentation intentionally public; keep Prometheus metrics restricted to trusted monitoring access rather than treating all actuator endpoints as public.
+- Configure CORS with explicit dashboard origins. Do not use wildcard origins with credentials.
+- Provide a disposable local identity-provider setup for development. Local demo users and credentials must be clearly marked as local-only and must never be production defaults.
+
+**Consequences:**
+
+- Authentication and role checks live at the API boundary and cannot be bypassed by directly calling REST endpoints.
+- The identity provider owns passwords, MFA, account lifecycle, and token signing keys; DeviceFlow does not store user passwords or embed client secrets in the SPA.
+- Local startup gains an identity-provider dependency. Tests must use isolated test identities/tokens and separately verify 401, 403, and authorized behavior.
+- Deployment configuration must supply issuer, audience, and allowed frontend origins through environment-specific configuration or a secret/configuration manager.
+- Provider-specific role claim mapping is isolated so another OIDC provider can be adopted without changing domain services.

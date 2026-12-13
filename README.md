@@ -191,7 +191,7 @@ To run the API from your IDE instead of the container, start only PostgreSQL wit
 
 The core workflows and local operations stack are implemented. The following items are intentionally left as the next milestones before treating this as a production deployment:
 
-- [ ] Add authentication and role-based authorization before exposing the operations API to multiple users or the public internet.
+- [ ] Implement OIDC sign-in, JWT validation, and viewer/operator/admin API authorization (design recorded in [ADR-006](docs/architecture-decisions.md)).
 
 - [ ] Load-test hot-SKU reservation contention, concurrent idempotent retries, and large paginated datasets.
 - [ ] Add a deployment pipeline with managed PostgreSQL, environment-specific configuration, and managed secrets.
