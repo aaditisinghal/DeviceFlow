@@ -16,6 +16,25 @@ services:
       retries: 10
     restart: unless-stopped
 
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.3
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin-local-only}
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "127.0.0.1:8081:8080"
+    volumes:
+      - ./infra/keycloak:/opt/keycloak/data/import:ro
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/127.0.0.1/9000'"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    restart: unless-stopped
+
   api:
     build:
       context: .
@@ -25,10 +44,16 @@ services:
       DB_USERNAME: deviceflow
       DB_PASSWORD: ${DB_PASSWORD:-deviceflow_local}
       PORT: 8080
+      OIDC_ISSUER_URI: http://localhost:8081/realms/deviceflow
+      OIDC_JWK_SET_URI: http://keycloak:8080/realms/deviceflow/protocol/openid-connect/certs
+      OIDC_AUDIENCE: deviceflow-api
+      DASHBOARD_ORIGINS: http://localhost:5173
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
       postgres:
+        condition: service_healthy
+      keycloak:
         condition: service_healthy
     restart: unless-stopped
 

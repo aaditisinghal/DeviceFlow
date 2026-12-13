@@ -44,4 +44,5 @@ deviceflow:
     enabled: ${DEVICEFLOW_SECURITY_ENABLED:true}
     issuer-uri: ${OIDC_ISSUER_URI:http://localhost:8081/realms/deviceflow}
     audience: ${OIDC_AUDIENCE:deviceflow-api}
+    jwk-set-uri: ${OIDC_JWK_SET_URI:}
     allowed-origins: ${DASHBOARD_ORIGINS:http://localhost:5173}
