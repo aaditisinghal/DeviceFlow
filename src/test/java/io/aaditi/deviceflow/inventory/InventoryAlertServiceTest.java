@@ -18,7 +18,7 @@ class InventoryAlertServiceTest {
         when(inventory.findAll()).thenReturn(List.of(out, low, healthy));
 
         List<InventoryAlertService.InventoryAlert> alerts =
-                new InventoryAlertService(inventory).findAlerts(3);
+                new InventoryAlertService(inventory, mock(InventoryRepository.class)).findAlerts(3);
 
         assertEquals(2, alerts.size());
         assertEquals(InventoryAlertService.AlertSeverity.OUT_OF_STOCK, alerts.get(0).severity());

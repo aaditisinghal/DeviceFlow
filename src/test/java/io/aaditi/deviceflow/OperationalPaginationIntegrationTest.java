@@ -44,6 +44,27 @@ class OperationalPaginationIntegrationTest {
     }
 
 
+
+    @Test
+    void stockAlertPagesFilterAtDatabaseAndIncludeSeverity() throws Exception {
+        inventoryService.receive("PAGE-ALERT-OUT", "ATL-01", 4);
+        inventoryService.reserve("PAGE-ALERT-OUT", "ATL-01", 4);
+        inventoryService.receive("PAGE-ALERT-LOW", "ATL-01", 9);
+        inventoryService.reserve("PAGE-ALERT-LOW", "ATL-01", 6);
+        inventoryService.receive("PAGE-ALERT-OK", "ATL-01", 20);
+
+        mockMvc.perform(get("/api/v1/inventory/alerts/page").param("threshold", "3")
+                        .param("page", "0").param("size", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].sku").value("PAGE-ALERT-LOW"))
+                .andExpect(jsonPath("$.content[0].severity").value("LOW_STOCK"))
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.totalPages").value(2));
+        mockMvc.perform(get("/api/v1/inventory/alerts/page").param("threshold", "-1"))
+                .andExpect(status().isBadRequest());
+    }
+
     @Test
     void inventoryPagesAreStableBoundedAndIncludeQuantities() throws Exception {
         inventoryService.receive("PAGE-STOCK-B", "ATL-01", 7);

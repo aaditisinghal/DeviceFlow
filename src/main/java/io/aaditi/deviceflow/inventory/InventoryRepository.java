@@ -2,6 +2,8 @@ package io.aaditi.deviceflow.inventory;
 
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -13,6 +15,11 @@ import java.util.Optional;
 public interface InventoryRepository extends JpaRepository<InventoryItem, Long> {
     List<InventoryItem> findAllByOrderBySkuAscWarehouseCodeAsc();
     Optional<InventoryItem> findBySkuAndWarehouseCode(String sku, String warehouseCode);
+
+    @Query(value = "SELECT * FROM inventory WHERE (on_hand - reserved) <= :threshold",
+            countQuery = "SELECT COUNT(*) FROM inventory WHERE (on_hand - reserved) <= :threshold",
+            nativeQuery = true)
+    Page<InventoryItem> findAlertCandidates(@Param("threshold") int threshold, Pageable pageable);
 
     @Modifying
     @Query(value = "INSERT INTO inventory (sku, warehouse_code, on_hand, reserved, updated_at) " +

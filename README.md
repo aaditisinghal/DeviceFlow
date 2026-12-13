@@ -105,7 +105,8 @@ Base path: `/api/v1`
 | `GET` | `/inventory/movements` | List recent inventory movement history |
 | `GET` | `/inventory/movements/page?page=0&size=25` | Retrieve bounded, pageable movement history |
 | `GET` | `/inventory/movements?sku=PHONE-001&warehouse=ATL-01` | Filter movement history by SKU and warehouse |
-| `GET` | `/inventory/alerts?threshold=5` | List low-stock and out-of-stock inventory alerts |
+| `GET` | `/inventory/alerts?threshold=5` | List low-stock and out-of-stock inventory alerts (legacy unpaged response) |
+| `GET` | `/inventory/alerts/page?threshold=5&page=0&size=25` | Retrieve bounded, database-filtered inventory alerts |
 | `POST` | `/purchase-orders` | Create a purchase order |
 | `GET` | `/purchase-orders` | List purchase orders (legacy unpaged response) |
 | `GET` | `/purchase-orders/page?page=0&size=25` | Retrieve bounded, pageable purchase orders |
@@ -132,7 +133,7 @@ An insufficient-stock request returns `409 Conflict` and does not leave a partia
 
 ## API documentation
 
-With the API running, interactive Swagger UI is available at `http://localhost:8080/swagger-ui.html`; the OpenAPI document is available at `http://localhost:8080/v3/api-docs`. Inventory, movement history, customer orders, and purchase orders have paginated endpoints. Page numbers are zero-based and page size is limited to 100. Movement SKU/warehouse filters must be provided together. The order endpoints fetch page IDs first and then load their lines in a separate query, avoiding collection-fetch pagination in the database. Existing unpaged list endpoints remain available for dashboard compatibility.
+With the API running, interactive Swagger UI is available at `http://localhost:8080/swagger-ui.html`; the OpenAPI document is available at `http://localhost:8080/v3/api-docs`. Inventory, stock alerts, movement history, customer orders, and purchase orders have paginated endpoints. Page numbers are zero-based and page size is limited to 100. Movement SKU/warehouse filters must be provided together. The order endpoints fetch page IDs first and then load their lines in a separate query, avoiding collection-fetch pagination in the database. Existing unpaged list endpoints remain available for dashboard compatibility.
 
 ## Run locally
 
@@ -168,7 +169,7 @@ To run the API from your IDE instead of the container, start only PostgreSQL wit
 - [x] Provisioned Grafana inventory dashboard
 - [x] PostgreSQL-backed integration tests in GitHub Actions
 - [x] Paginated inventory, movement, customer-order, and purchase-order endpoints
-- [x] Operations dashboard loads inventory, movement history, and order lists through bounded page APIs
+- [x] Operations dashboard loads inventory, stock alerts, movement history, and order lists through bounded page APIs
 - [x] Operations dashboard consumes paginated APIs and loads all order pages without unbounded list endpoints
 - [x] OpenAPI documentation and bounded page-size validation
 - [x] Non-root API container image and Compose health dependencies

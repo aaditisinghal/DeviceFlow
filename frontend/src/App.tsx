@@ -40,11 +40,12 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 async function fetchAllPages<T>(path: string): Promise<T[]> {
-  const first = await api<PageResult<T>>(`${path}?page=0&size=100`);
+  const separator = path.includes("?") ? "&" : "?";
+  const first = await api<PageResult<T>>(`${path}${separator}page=0&size=100`);
   if (first.totalPages <= 1) return first.content;
   const remaining = await Promise.all(
     Array.from({ length: first.totalPages - 1 }, (_, index) =>
-      api<PageResult<T>>(`${path}?page=${index + 1}&size=100`),
+      api<PageResult<T>>(`${path}${separator}page=${index + 1}&size=100`),
     ),
   );
   return [...first.content, ...remaining.flatMap((page) => page.content)];
@@ -77,7 +78,7 @@ function App() {
     try {
       const [stock, stockAlerts, history, customerOrders, vendorOrders] = await Promise.all([
         fetchAllPages<InventoryItem>("/inventory/page"),
-        api<InventoryAlert[]>("/inventory/alerts?threshold=5"),
+        fetchAllPages<InventoryAlert>("/inventory/alerts/page?threshold=5"),
         api<PageResult<Movement>>("/inventory/movements/page?page=0&size=8"),
         fetchAllPages<CustomerOrder>("/orders/page"),
         fetchAllPages<PurchaseOrder>("/purchase-orders/page"),
