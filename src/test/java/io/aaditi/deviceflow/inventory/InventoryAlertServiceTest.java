@@ -37,7 +37,7 @@ class InventoryAlertServiceTest {
         when(inventory.findAll()).thenReturn(List.of(out, low));
 
         List<InventoryAlertService.InventoryAlert> alerts =
-                new InventoryAlertService(inventory).findAlerts(0);
+                new InventoryAlertService(inventory, mock(InventoryRepository.class)).findAlerts(0);
 
         assertEquals(1, alerts.size());
         assertEquals("PHONE-OUT", alerts.get(0).sku());
@@ -47,7 +47,7 @@ class InventoryAlertServiceTest {
     void negativeThresholdIsRejected() {
         InventoryService inventory = mock(InventoryService.class);
         assertThrows(IllegalArgumentException.class,
-                () -> new InventoryAlertService(inventory).findAlerts(-1));
+                () -> new InventoryAlertService(inventory, mock(InventoryRepository.class)).findAlerts(-1));
         verifyNoInteractions(inventory);
     }
 }
