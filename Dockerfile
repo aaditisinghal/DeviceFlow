@@ -7,7 +7,7 @@ COPY src ./src
 RUN mvn --batch-mode --no-transfer-progress -DskipTests package
 
 # Run as an unprivileged user in a minimal JRE image.
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:25-jre-alpine
 RUN addgroup -S -g 10001 deviceflow \
     && adduser -S -D -H -u 10001 -G deviceflow deviceflow
 WORKDIR /app
