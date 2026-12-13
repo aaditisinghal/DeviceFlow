@@ -50,3 +50,5 @@ jobs:
           DB_URL: jdbc:postgresql://localhost:5432/deviceflow
           DB_USERNAME: deviceflow
           DB_PASSWORD: deviceflow_local
+      - name: Build API container image
+        run: docker build --tag deviceflow:ci .

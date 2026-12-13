@@ -19,7 +19,8 @@ The application is a modular Spring Boot service backed by PostgreSQL. Implement
 - Shipment-number idempotency and a one-shipment-per-order database constraint.
 - Inventory movement records for receipts, reservations, releases, and shipments.
 - Flyway-managed schema and database-enforced quantity invariants.
-- Spring Boot Actuator health endpoint and Prometheus inventory gauges.
+- Spring Boot Actuator health/readiness probes and Prometheus inventory gauges.
+- Multi-stage API container image that runs as a non-root user and includes a readiness health check.
 
 ## Technology
 
@@ -35,6 +36,7 @@ The application is a modular Spring Boot service backed by PostgreSQL. Implement
 | Validation | Jakarta Bean Validation |
 | Testing | JUnit 5, Mockito, Spring Boot Test |
 | Local environment | Docker Compose, Maven |
+| Container runtime | Multi-stage Docker build, non-root JRE image |
 | Metrics | Micrometer, Prometheus |
 | CI | GitHub Actions |
 
@@ -132,19 +134,20 @@ With the API running, interactive Swagger UI is available at `http://localhost:8
 
 ## Run locally
 
-Prerequisites: Java 21, Maven 3.9+, Node.js 22+, npm, and Docker with Compose.
+Prerequisites: Docker with Compose, Node.js 22+, and npm. Java 21 and Maven 3.9+ are needed when running tests or starting the API directly from your IDE.
 
-1. Start PostgreSQL: `docker compose up -d`
-2. Start the API: `mvn spring-boot:run`
-3. In a second terminal, start the dashboard: `cd frontend && npm install && npm run dev`
-4. Open `http://localhost:5173`; Vite proxies `/api` requests to the Spring Boot API on port 8080.
-5. Check API health: `curl http://localhost:8080/actuator/health`
-6. Scrape Prometheus metrics: `curl http://localhost:8080/actuator/prometheus`
-7. Open Prometheus at `http://localhost:9090` and Grafana at `http://localhost:3000` (local default login: `admin` / `admin`; override with `GRAFANA_ADMIN_PASSWORD`).
-8. Run backend tests: `mvn verify`
-9. Build the dashboard: `cd frontend && npm run build`
+1. Start the full backend and observability stack: `docker compose up --build -d`. This builds the API image and starts PostgreSQL, the API, Prometheus, and Grafana. The API waits for PostgreSQL readiness; Prometheus waits for the API readiness check.
+2. Start the dashboard in a second terminal: `cd frontend && npm install && npm run dev`.
+3. Open the dashboard at `http://localhost:5173`; Vite proxies `/api` requests to the API on port 8080.
+4. Check API readiness: `curl http://localhost:8080/actuator/health/readiness`.
+5. Scrape metrics directly: `curl http://localhost:8080/actuator/prometheus`.
+6. Open Prometheus at `http://localhost:9090` and Grafana at `http://localhost:3000` (local default login: `admin` / `admin`).
+7. Run backend tests: `mvn verify`.
+8. Build the dashboard: `cd frontend && npm run build`.
 
-Database configuration can be overridden with `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD`. The included credentials are for local development only.
+Set `DB_PASSWORD` and `GRAFANA_ADMIN_PASSWORD` in the shell or a local `.env` file before starting Compose to override development defaults. The included credentials are for local development only. The API container uses a dedicated unprivileged user, a JRE-only runtime stage, and an Actuator readiness health check. Compose persists PostgreSQL, Prometheus, and Grafana data in named volumes.
+
+To run the API from your IDE instead of the container, start only PostgreSQL with `docker compose up -d postgres`, then run `mvn spring-boot:run`. The same `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` environment variables can override the local database settings.
 
 ## Implementation roadmap
 
@@ -162,6 +165,8 @@ Database configuration can be overridden with `DB_URL`, `DB_USERNAME`, and `DB_P
 - [x] Prometheus inventory gauges
 - [x] Provisioned Grafana inventory dashboard
 - [x] PostgreSQL-backed integration tests in GitHub Actions
+- [x] Paginated customer-order and purchase-order endpoints
+- [x] Non-root API container image and Compose health dependencies
 
 ## Author
 

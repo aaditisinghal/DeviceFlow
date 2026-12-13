@@ -1,11 +1,10 @@
 services:
   postgres:
     image: postgres:17
-    container_name: deviceflow-postgres
     environment:
       POSTGRES_DB: deviceflow
       POSTGRES_USER: deviceflow
-      POSTGRES_PASSWORD: deviceflow_local
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-deviceflow_local}
     ports:
       - "5432:5432"
     volumes:
@@ -15,24 +14,41 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/deviceflow
+      DB_USERNAME: deviceflow
+      DB_PASSWORD: ${DB_PASSWORD:-deviceflow_local}
+      PORT: 8080
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
 
   prometheus:
     image: prom/prometheus:latest
-    container_name: deviceflow-prometheus
     ports:
       - "9090:9090"
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - deviceflow_prometheus_data:/prometheus
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+    depends_on:
+      api:
+        condition: service_healthy
     command:
       - "--config.file=/etc/prometheus/prometheus.yml"
       - "--storage.tsdb.path=/prometheus"
+    restart: unless-stopped
 
   grafana:
     image: grafana/grafana:latest
-    container_name: deviceflow-grafana
     ports:
       - "3000:3000"
     environment:
@@ -45,6 +61,7 @@ services:
       - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
     depends_on:
       - prometheus
+    restart: unless-stopped
 
 volumes:
   deviceflow_postgres_data:
