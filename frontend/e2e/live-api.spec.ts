@@ -4,7 +4,7 @@ test("uses the live API and database for receipt, reservation, and shipment", as
   const sku = "LIVE-E2E-PHONE";
   const warehouseCode = "ATL-LIVE";
   const orderNumber = "ORD-LIVE-E2E-001";
-  const shipmentNumber = "SHP-LIVE-E2E-001";
+  const shipmentNumber = `SHP-${orderNumber}`;
 
   const receipt = await request.post("http://127.0.0.1:8080/api/v1/inventory/receipts", {
     data: { sku, warehouseCode, quantity: 7 },
