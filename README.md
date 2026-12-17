@@ -29,7 +29,7 @@ The application is a modular Spring Boot service backed by PostgreSQL. Implement
 
 Dependency updates are handled as focused, reviewed changes and validated by the same CI workflow. Automated dependency pull requests are not enabled for this repository.
 
-## Technology
+## Technology used
 
 | Area | Technology |
 |---|---|
