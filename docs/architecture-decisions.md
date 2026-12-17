@@ -70,9 +70,9 @@ This document records the reasoning behind the main implementation choices in De
 
 ## ADR-006: Authenticate API access with OIDC and enforce operational roles
 
-**Status:** Accepted; implementation is staged.
+**Status:** Accepted and implemented. End-to-end browser verification against a running Keycloak instance remains pending.
 
-**Context:** DeviceFlow currently exposes operational read and write endpoints without authentication. Before the dashboard or API is exposed beyond a trusted local development environment, callers need a verifiable identity and authorization must be enforced by the API rather than by hiding controls in the browser.
+**Context:** DeviceFlow requires verifiable identity for operational read and write endpoints, and authorization must be enforced by the API rather than by hiding controls in the browser.
 
 **Decision:**
 
@@ -84,8 +84,9 @@ This document records the reasoning behind the main implementation choices in De
   - `ROLE_VIEWER`: read inventory, alerts, movement history, purchase orders, customer orders, and shipment details.
   - `ROLE_OPERATOR`: all viewer access plus stock receipts/reservations, purchase-order creation/acknowledgement/receiving, customer-order creation/cancellation, and shipment creation.
   - `ROLE_ADMIN`: all operator access plus future administrative endpoints. No privileged admin-only business endpoint is implied until one exists.
-- Keep actuator health probes and API documentation intentionally public; keep Prometheus metrics restricted to trusted monitoring access rather than treating all actuator endpoints as public.
+- Keep actuator health probes and API documentation intentionally public; restrict Prometheus metrics to a dedicated scrape-only `ROLE_METRICS` account using HTTP Basic authentication, rather than treating all actuator endpoints as public.
 - Configure CORS with explicit dashboard origins. Do not use wildcard origins with credentials.
+- Supply `PROMETHEUS_USERNAME` and `PROMETHEUS_PASSWORD` through environment-specific configuration. The monitoring account receives no operational API roles, and the API fails startup if its password is missing while security is enabled.
 - Provide a disposable local identity-provider setup for development. Local demo users and credentials must be clearly marked as local-only and must never be production defaults.
 
 **Consequences:**

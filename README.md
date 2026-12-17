@@ -216,6 +216,7 @@ The API now uses Spring Security's OAuth 2.0 Resource Server support. Authentica
 - `OIDC_JWK_SET_URI`: optional signing-key endpoint override. Docker Compose uses the internal Keycloak hostname for key retrieval while validating the browser-visible issuer URL.
 - `DASHBOARD_ORIGINS`: comma-separated allowed browser origins (default `http://localhost:5173`).
 - `DEVICEFLOW_SECURITY_ENABLED`: defaults to `true`; only set to `false` for isolated local test harnesses that cannot yet obtain OIDC tokens. Never disable it in a deployed environment.
+- `PROMETHEUS_USERNAME` and `PROMETHEUS_PASSWORD`: credentials for the scrape-only `ROLE_METRICS` account. The password is required whenever API security is enabled; Compose passes the same credentials to Prometheus.
 
 The API validates token signature, issuer, expiry/not-before claims, and audience. Keycloak realm roles in `realm_access.roles` map to Spring authorities:
 
@@ -227,7 +228,7 @@ The API validates token signature, issuer, expiry/not-before claims, and audienc
 
 Health probes and OpenAPI documentation are public. Other unmatched routes are denied by default. Prometheus and other actuator endpoints are not made public by the API security rules.
 
-The test profile disables the external identity-provider dependency so database-backed domain tests remain deterministic. Dedicated security integration tests exercise unauthenticated, viewer, and operator requests against the real authorization filter chain. The current CI live-dashboard harness explicitly disables API authentication until the OIDC browser-login stage is added; that harness setting is not a production configuration.
+The test profile disables the external identity-provider dependency so database-backed domain tests remain deterministic. Dedicated security integration tests exercise unauthenticated, viewer, operator, admin, and metrics-scraper requests against the real authorization filter chain. The CI live-dashboard harness explicitly disables API authentication to test dashboard workflows without provisioning Keycloak; the browser OIDC flow is implemented but is not yet covered by an end-to-end Keycloak login test.
 
 
 ## Local identity provider
