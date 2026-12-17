@@ -19,6 +19,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "deviceflow.security.enabled=true",
         "deviceflow.security.issuer-uri=https://issuer.example.test/realms/deviceflow",
         "deviceflow.security.audience=deviceflow-api",
+        "management.endpoints.web.exposure.include=health,info,prometheus",
         "PROMETHEUS_USERNAME=metrics-test",
         "PROMETHEUS_PASSWORD=metrics-test-password"
 })
