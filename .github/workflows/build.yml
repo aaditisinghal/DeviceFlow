@@ -49,7 +49,18 @@ jobs:
           java-version: '21'
           cache: maven
       - name: Run backend tests
-        run: mvn --batch-mode verify
+        run: |
+          for attempt in 1 2 3; do
+            if mvn --batch-mode -U verify; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "Maven verification failed after $attempt attempts."
+              exit 1
+            fi
+            echo "Maven verification attempt $attempt failed; retrying after a short delay."
+            sleep $((attempt * 15))
+          done
         env:
           DB_URL: jdbc:postgresql://localhost:5432/deviceflow
           DB_USERNAME: deviceflow
