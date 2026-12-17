@@ -8,8 +8,15 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -30,6 +37,20 @@ class ApiSecurityIntegrationTest {
     @Autowired MockMvc mockMvc;
 
     @MockBean JwtDecoder jwtDecoder;
+    @Autowired JwtAuthenticationConverter jwtAuthenticationConverter;
+
+    @Test
+    void mapsKeycloakRealmRolesToSpringAuthorities() {
+        Jwt token = Jwt.withTokenValue("test-token")
+                .header("alg", "none")
+                .claim("realm_access", Map.of("roles", List.of("viewer", "operator")))
+                .build();
+
+        var authentication = jwtAuthenticationConverter.convert(token);
+        assertNotNull(authentication);
+        assertTrue(authentication.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_VIEWER")));
+        assertTrue(authentication.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_OPERATOR")));
+    }
 
     @Test
     void rejectsRequestsWithoutBearerAuthentication() throws Exception {

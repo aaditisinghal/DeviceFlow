@@ -1,6 +1,7 @@
 package io.aaditi.deviceflow.orders;
 
 import io.aaditi.deviceflow.inventory.InventoryService;
+import io.aaditi.deviceflow.common.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.Comparator;
@@ -58,6 +59,6 @@ public class ShipmentService {
     @Transactional(readOnly = true)
     public Shipment find(String shipmentNumber) {
         return shipments.findByShipmentNumber(shipmentNumber)
-                .orElseThrow(() -> new OrderConflictException("Shipment not found: " + shipmentNumber));
+                .orElseThrow(() -> new ResourceNotFoundException("Shipment not found: " + shipmentNumber));
     }
 }

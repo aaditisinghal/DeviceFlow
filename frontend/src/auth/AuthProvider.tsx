@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { InMemoryWebStorage, UserManager, WebStorageStateStore, type User } from "oidc-client-ts";
 import { setAccessToken } from "./token";
 
@@ -27,6 +27,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isReady, setIsReady] = useState(!enabled);
+  const initializationRef = useRef<Promise<User | null> | null>(null);
 
   useEffect(() => {
     if (!manager) return;
@@ -68,6 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async () => { if (manager) await manager.signinRedirect(); }, []);
   const logout = useCallback(async () => {
+    setUser(null);
     setAccessToken(null);
     if (manager) await manager.signoutRedirect();
   }, []);

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useAuth } from "./auth/AuthProvider";
 import { getAccessToken } from "./auth/token";
 
@@ -66,6 +66,8 @@ function formatDate(value: string) {
 
 export default function App() {
   const auth = useAuth();
+  const canAccess = !auth.enabled || auth.isAuthenticated;
+  const refreshVersion = useRef(0);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [alerts, setAlerts] = useState<InventoryAlert[]>([]);
   const [movements, setMovements] = useState<Movement[]>([]);
@@ -85,6 +87,8 @@ export default function App() {
   const [receiptWarehouse, setReceiptWarehouse] = useState("ATL-01");
 
   const refresh = useCallback(async () => {
+    const requestVersion = ++refreshVersion.current;
+    setLoading(true);
     try {
       const [stock, stockAlerts, history, customerOrders, vendorOrders] = await Promise.all([
         fetchAllPages<InventoryItem>("/inventory/page"),
@@ -93,6 +97,7 @@ export default function App() {
         fetchAllPages<CustomerOrder>("/orders/page"),
         fetchAllPages<PurchaseOrder>("/purchase-orders/page"),
       ]);
+      if (requestVersion !== refreshVersion.current) return;
       setInventory(stock);
       setAlerts(stockAlerts);
       setMovements(history.content);
@@ -100,14 +105,27 @@ export default function App() {
       setPurchaseOrders(vendorOrders);
       setError("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to load DeviceFlow data");
+      if (requestVersion === refreshVersion.current) {
+        setError(err instanceof Error ? err.message : "Unable to load DeviceFlow data");
+      }
     } finally {
-      setLoading(false);
+      if (requestVersion === refreshVersion.current) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    if (!auth.isReady || (auth.enabled && !auth.isAuthenticated)) return;
+    if (!auth.isReady) return;
+    if (auth.enabled && !auth.isAuthenticated) {
+      refreshVersion.current += 1;
+      setInventory([]);
+      setAlerts([]);
+      setMovements([]);
+      setOrders([]);
+      setPurchaseOrders([]);
+      setError("");
+      setLoading(false);
+      return;
+    }
     void refresh();
   }, [refresh, auth.enabled, auth.isAuthenticated, auth.isReady]);
 
@@ -217,7 +235,7 @@ export default function App() {
           <h1>Operations overview</h1>
           <p className="subtitle">Inventory health, order flow, and fulfillment activity in one place.</p>
         </div>
-        <button className="button button-secondary" onClick={() => void refresh()} disabled={loading}>
+        <button className="button button-secondary" onClick={() => void refresh()} disabled={loading || !canAccess}>
           <span aria-hidden="true">↻</span> Refresh data
         </button>
       </section>
@@ -255,9 +273,9 @@ export default function App() {
             <label>SKU<input required value={sku} onChange={(event) => setSku(event.target.value)} /></label>
             <label>Warehouse<input required value={warehouseCode} onChange={(event) => setWarehouseCode(event.target.value)} /></label>
             <label>Qty<input type="number" min="1" required value={quantity} onChange={(event) => setQuantity(Number(event.target.value))} /></label>
-            <button className="button button-primary" disabled={busyOrder === "create"}>Reserve stock</button>
+            <button className="button button-primary" disabled={busyOrder === "create" || !canAccess}>Reserve stock</button>
           </form>
-          <div className="order-list">{orders.map((order) => <div className="order-row" key={order.id}><div><strong>{order.orderNumber}</strong><small>{order.lines.map((line) => `${line.sku} × ${line.quantity}`).join(", ")}</small></div><span className={`status status-${order.status.toLowerCase()}`}>{order.status}</span><div className="row-actions">{order.status === "RESERVED" && <><button className="button button-secondary" disabled={busyOrder === order.orderNumber} onClick={() => void orderAction(order, "ship")}>Ship</button><button className="button button-danger" disabled={busyOrder === order.orderNumber} onClick={() => void orderAction(order, "cancel")}>Cancel</button></>}</div></div>)}</div>
+          <div className="order-list">{orders.map((order) => <div className="order-row" key={order.id}><div><strong>{order.orderNumber}</strong><small>{order.lines.map((line) => `${line.sku} × ${line.quantity}`).join(", ")}</small></div><span className={`status status-${order.status.toLowerCase()}`}>{order.status}</span><div className="row-actions">{order.status === "RESERVED" && <><button className="button button-secondary" disabled={busyOrder === order.orderNumber || !canAccess} onClick={() => void orderAction(order, "ship")}>Ship</button><button className="button button-danger" disabled={busyOrder === order.orderNumber} onClick={() => void orderAction(order, "cancel")}>Cancel</button></>}</div></div>)}</div>
         </div>
         <div className="panel procurement-panel">
           <PanelHeading title="Vendor procurement" eyebrow="REPLENISHMENT" detail="Create purchase orders and receive stock" />
@@ -266,7 +284,7 @@ export default function App() {
             <label>Vendor<input required value={vendorName} onChange={(event) => setVendorName(event.target.value)} /></label>
             <label>SKU<input required value={poSku} onChange={(event) => setPoSku(event.target.value)} /></label>
             <label>Qty<input type="number" min="1" required value={poQuantity} onChange={(event) => setPoQuantity(Number(event.target.value))} /></label>
-            <button className="button button-primary" disabled={busyOrder === "po-create"}>Create PO</button>
+            <button className="button button-primary" disabled={busyOrder === "po-create" || !canAccess}>Create PO</button>
           </form>
           <label className="warehouse-select">Receive into warehouse<input value={receiptWarehouse} onChange={(event) => setReceiptWarehouse(event.target.value)} /></label>
           <div className="order-list">{purchaseOrders.map((order) => <div className="order-row" key={order.id}><div><strong>{order.orderNumber}</strong><small>{order.vendorName} · {order.lines.map((line) => `${line.sku} ${line.receivedQuantity}/${line.orderedQuantity}`).join(", ")}</small></div><span className={`status status-${order.status.toLowerCase()}`}>{order.status}</span><div className="row-actions">{order.status === "CREATED" && <button className="button button-secondary" disabled={busyOrder === order.orderNumber} onClick={() => void purchaseOrderAction(order, "acknowledge")}>Acknowledge</button>}{order.lines.some((line) => line.outstandingQuantity > 0) && order.status !== "CREATED" && <button className="button button-secondary" disabled={busyOrder === order.orderNumber} onClick={() => void purchaseOrderAction(order, "receive", order.lines.find((line) => line.outstandingQuantity > 0))}>Receive</button>}</div></div>)}</div>

@@ -2,6 +2,7 @@ package io.aaditi.deviceflow.procurement;
 
 import io.aaditi.deviceflow.inventory.InventoryItem;
 import io.aaditi.deviceflow.inventory.InventoryService;
+import io.aaditi.deviceflow.common.ResourceNotFoundException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;

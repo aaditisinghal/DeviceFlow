@@ -86,6 +86,13 @@ class FulfillmentIntegrationTest {
     }
 
     @Test
+    void missingOperationalResourcesReturnNotFound() throws Exception {
+        mockMvc.perform(get("/api/v1/orders/ORD-MISSING")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/v1/purchase-orders/PO-MISSING")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/v1/shipments/SHP-MISSING")).andExpect(status().isNotFound());
+    }
+
+    @Test
     void shipmentLookupReturnsOrderDetailsAfterReadTransactionCompletes() throws Exception {
         inventory.receive("PHONE-SHIP-LOOKUP", "ATL-01", 5);
         orders.create("ORD-SHIP-LOOKUP", List.of(
@@ -227,7 +234,9 @@ class FulfillmentIntegrationTest {
         mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.info.title").value("DeviceFlow API"))
-                .andExpect(jsonPath("$.info.version").value("v1"));
+                .andExpect(jsonPath("$.info.version").value("v1"))
+                .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"))
+                .andExpect(jsonPath("$.paths['/api/v1/inventory'].get.security[0].bearerAuth").exists());
     }
 
     @Test

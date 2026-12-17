@@ -1,7 +1,7 @@
 package io.aaditi.deviceflow.common;
 
 import io.aaditi.deviceflow.inventory.InsufficientInventoryException;
-import io.aaditi.deviceflow.inventory.InventoryNotFoundException;
+import io.aaditi.deviceflow.common.ResourceNotFoundException;
 import io.aaditi.deviceflow.orders.OrderConflictException;
 import io.aaditi.deviceflow.procurement.PurchaseOrderConflictException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -18,9 +18,9 @@ import java.util.Map;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
-    @ExceptionHandler(InventoryNotFoundException.class)
+    @ExceptionHandler(ResourceNotFoundException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
-    public Map<String, Object> notFound(RuntimeException ex) {
+    public Map<String, Object> notFound(ResourceNotFoundException ex) {
         return body(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
