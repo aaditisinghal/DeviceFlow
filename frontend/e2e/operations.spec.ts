@@ -145,11 +145,11 @@ test("creates, acknowledges, and receives a purchase order", async ({ page }) =>
   await page.getByLabel("Qty").nth(1).fill("4");
   await page.getByRole("button", { name: "Create PO" }).click();
 
-  const po = page.locator(".purchase-order").filter({ hasText: "PO-E2E-100" });
+  const po = page.locator(".procurement-panel .order-row").filter({ hasText: "PO-E2E-100" });
   await expect(po).toContainText("CREATED");
   await po.getByRole("button", { name: "Acknowledge" }).click();
   await expect(po).toContainText("ACKNOWLEDGED");
-  await po.getByRole("button", { name: "Receive 4" }).click();
+  await po.getByRole("button", { name: "Receive" }).click();
   await expect(po).toContainText("RECEIVED");
-  await expect(po).toContainText("4 / 4 received");
+  await expect(po).toContainText("PHONE-001 4/4");
 });
