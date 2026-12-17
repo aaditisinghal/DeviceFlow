@@ -21,12 +21,15 @@ public class InventoryMovementController {
     @GetMapping
     public List<MovementResponse> findAll(@RequestParam(required = false) String sku,
                                           @RequestParam(required = false) String warehouse) {
-        List<InventoryMovement> results;
-        if (sku != null && !sku.isBlank() && warehouse != null && !warehouse.isBlank()) {
-            results = repository.findBySkuAndWarehouseCodeOrderByOccurredAtDesc(sku, warehouse);
-        } else {
-            results = repository.findAllByOrderByOccurredAtDesc();
+        boolean hasSku = sku != null && !sku.isBlank();
+        boolean hasWarehouse = warehouse != null && !warehouse.isBlank();
+        if (hasSku != hasWarehouse) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "sku and warehouse must be supplied together");
         }
+        List<InventoryMovement> results = hasSku
+                ? repository.findBySkuAndWarehouseCodeOrderByOccurredAtDesc(sku, warehouse)
+                : repository.findAllByOrderByOccurredAtDesc();
         return results.stream().map(MovementResponse::from).toList();
     }
 

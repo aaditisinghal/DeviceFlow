@@ -214,6 +214,10 @@ class FulfillmentIntegrationTest {
 
         mockMvc.perform(get("/api/v1/inventory/movements/page").param("sku", "PHONE-PAGE-1"))
                 .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/v1/inventory/movements").param("sku", "PHONE-PAGE-1"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/v1/inventory/movements").param("warehouse", "ATL-01"))
+                .andExpect(status().isBadRequest());
         mockMvc.perform(get("/api/v1/inventory/movements/page").param("size", "101"))
                 .andExpect(status().isBadRequest());
     }

@@ -166,7 +166,7 @@ export default function App() {
         await api("/vendor-events/receipts", {
           method: "POST",
           body: JSON.stringify({
-            eventId: `RCPT-${order.orderNumber}-${line.sku}-${Date.now()}`,
+            eventId: `RCPT-${order.id}-${line.sku}`,
             orderNumber: order.orderNumber,
             sku: line.sku,
             warehouseCode: receiptWarehouse,

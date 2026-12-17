@@ -191,7 +191,7 @@ To run the API from your IDE instead of the container, start only PostgreSQL wit
 
 The core workflows and local operations stack are implemented. The following items are intentionally left as the next milestones before treating this as a production deployment:
 
-- [ ] Implement OIDC sign-in, JWT validation, and viewer/operator/admin API authorization (design recorded in [ADR-006](docs/architecture-decisions.md)).
+- [x] Implement OIDC sign-in, JWT validation, and viewer/operator/admin API authorization (design recorded in [ADR-006](docs/architecture-decisions.md)).
 
 - [ ] Load-test hot-SKU reservation contention, concurrent idempotent retries, and large paginated datasets.
 - [ ] Add a deployment pipeline with managed PostgreSQL, environment-specific configuration, and managed secrets.
@@ -211,7 +211,7 @@ The current Compose setup is a local development/demo environment. Its default c
 
 The API now uses Spring Security's OAuth 2.0 Resource Server support. Authentication is enabled by default and the API validates JWT access tokens issued by an OpenID Connect provider. Configure these environment variables for the provider and API registration:
 
-- `OIDC_ISSUER_URI`: exact issuer URL (local Keycloak is planned for the next setup stage; default `http://localhost:8081/realms/deviceflow`).
+- `OIDC_ISSUER_URI`: exact issuer URL (local Keycloak issuer; default `http://localhost:8081/realms/deviceflow`).
 - `OIDC_AUDIENCE`: expected API audience (default `deviceflow-api`).
 - `OIDC_JWK_SET_URI`: optional signing-key endpoint override. Docker Compose uses the internal Keycloak hostname for key retrieval while validating the browser-visible issuer URL.
 - `DASHBOARD_ORIGINS`: comma-separated allowed browser origins (default `http://localhost:5173`).
