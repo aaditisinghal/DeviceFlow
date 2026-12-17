@@ -28,7 +28,7 @@ public class ShipmentService {
         if (existing != null) return existingForOrder(existing, orderNumber);
 
         CustomerOrder order = orders.findForUpdate(orderNumber)
-                .orElseThrow(() -> new OrderConflictException("Order not found: " + orderNumber));
+                .orElseThrow(() -> new ResourceNotFoundException("Order not found: " + orderNumber));
 
         // Recheck after taking the order lock: a concurrent retry may have committed
         // the same shipment while this request was waiting for that lock.

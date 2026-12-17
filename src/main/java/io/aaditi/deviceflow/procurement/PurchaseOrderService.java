@@ -60,13 +60,13 @@ public class PurchaseOrderService {
     @Transactional(readOnly = true)
     public PurchaseOrder find(String orderNumber) {
         return purchaseOrders.findByOrderNumber(orderNumber)
-                .orElseThrow(() -> new PurchaseOrderConflictException("Purchase order not found: " + orderNumber));
+                .orElseThrow(() -> new ResourceNotFoundException("Purchase order not found: " + orderNumber));
     }
 
     @Transactional
     public PurchaseOrder acknowledge(String orderNumber) {
         PurchaseOrder order = purchaseOrders.findForUpdate(orderNumber)
-                .orElseThrow(() -> new PurchaseOrderConflictException("Purchase order not found: " + orderNumber));
+                .orElseThrow(() -> new ResourceNotFoundException("Purchase order not found: " + orderNumber));
         order.acknowledge();
         return order;
     }
@@ -81,7 +81,7 @@ public class PurchaseOrderService {
         if (priorEvent.isPresent()) return duplicateResult(priorEvent.get(), orderNumber, sku, warehouseCode, quantity);
 
         PurchaseOrder order = purchaseOrders.findForUpdate(orderNumber)
-                .orElseThrow(() -> new PurchaseOrderConflictException("Purchase order not found: " + orderNumber));
+                .orElseThrow(() -> new ResourceNotFoundException("Purchase order not found: " + orderNumber));
         priorEvent = receiptEvents.findByEventId(eventId);
         if (priorEvent.isPresent()) return duplicateResult(priorEvent.get(), orderNumber, sku, warehouseCode, quantity);
 
@@ -101,7 +101,7 @@ public class PurchaseOrderService {
             throw new PurchaseOrderConflictException("Vendor event ID was already used with different receipt data");
         }
         PurchaseOrder order = purchaseOrders.findByOrderNumber(orderNumber)
-                .orElseThrow(() -> new PurchaseOrderConflictException("Purchase order not found: " + orderNumber));
+                .orElseThrow(() -> new ResourceNotFoundException("Purchase order not found: " + orderNumber));
         InventoryItem inventory = inventoryService.find(sku, warehouseCode);
         return new ReceiptResult(event, order, inventory, true);
     }

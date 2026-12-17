@@ -36,9 +36,9 @@ public class CustomerOrderService {
   List<CustomerOrder> ordered=ids.getContent().stream().map(byId::get).toList();
   return new PageImpl<>(ordered,pageable,ids.getTotalElements());
  }
- @Transactional(readOnly=true) public CustomerOrder find(String number){return orders.findByOrderNumber(number).orElseThrow(()->new OrderConflictException("Order not found: "+number));}
+ @Transactional(readOnly=true) public CustomerOrder find(String number){return orders.findByOrderNumber(number).orElseThrow(()->new ResourceNotFoundException("Order not found: "+number));}
  @Transactional public CustomerOrder cancel(String number){
-  CustomerOrder order=orders.findForUpdate(number).orElseThrow(()->new OrderConflictException("Order not found: "+number));
+  CustomerOrder order=orders.findForUpdate(number).orElseThrow(()->new ResourceNotFoundException("Order not found: "+number));
   order.cancel();
   List<CustomerOrderLine> sorted=order.getLines().stream().sorted(Comparator.comparing(CustomerOrderLine::getSku).thenComparing(CustomerOrderLine::getWarehouseCode)).toList();
   for(CustomerOrderLine line:sorted)inventory.releaseReservation(line.getSku(),line.getWarehouseCode(),line.getQuantity(),"CUSTOMER_ORDER",number);
