@@ -10,6 +10,7 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -17,7 +18,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = {
         "deviceflow.security.enabled=true",
         "deviceflow.security.issuer-uri=https://issuer.example.test/realms/deviceflow",
-        "deviceflow.security.audience=deviceflow-api"
+        "deviceflow.security.audience=deviceflow-api",
+        "PROMETHEUS_USERNAME=metrics-test",
+        "PROMETHEUS_PASSWORD=metrics-test-password"
 })
 @AutoConfigureMockMvc
 class ApiSecurityIntegrationTest {
@@ -61,6 +64,14 @@ class ApiSecurityIntegrationTest {
     void adminCanReadOperationalData() throws Exception {
         mockMvc.perform(get("/api/v1/inventory")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void prometheusRequiresDedicatedMetricsCredentials() throws Exception {
+        mockMvc.perform(get("/actuator/prometheus"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/actuator/prometheus").with(httpBasic("metrics-test", "metrics-test-password")))
                 .andExpect(status().isOk());
     }
 

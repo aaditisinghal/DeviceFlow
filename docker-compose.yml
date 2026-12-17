@@ -48,6 +48,8 @@ services:
       OIDC_JWK_SET_URI: http://keycloak:8080/realms/deviceflow/protocol/openid-connect/certs
       OIDC_AUDIENCE: deviceflow-api
       DASHBOARD_ORIGINS: http://localhost:5173
+      PROMETHEUS_USERNAME: ${PROMETHEUS_USERNAME:-deviceflow-prometheus}
+      PROMETHEUS_PASSWORD: ${PROMETHEUS_PASSWORD:-metrics-local-only}
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
@@ -61,6 +63,9 @@ services:
     image: prom/prometheus:latest
     ports:
       - "127.0.0.1:9090:9090"
+    environment:
+      PROMETHEUS_USERNAME: ${PROMETHEUS_USERNAME:-deviceflow-prometheus}
+      PROMETHEUS_PASSWORD: ${PROMETHEUS_PASSWORD:-metrics-local-only}
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - deviceflow_prometheus_data:/prometheus
@@ -69,6 +74,7 @@ services:
         condition: service_healthy
     command:
       - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--config.expand-env"
       - "--storage.tsdb.path=/prometheus"
     restart: unless-stopped
 
