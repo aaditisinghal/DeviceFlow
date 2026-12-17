@@ -32,6 +32,8 @@ management:
     health:
       probes:
         enabled: true
+    prometheus:
+      enabled: true
 springdoc:
   swagger-ui:
     path: /swagger-ui.html

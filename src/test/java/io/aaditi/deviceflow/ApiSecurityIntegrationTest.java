@@ -3,6 +3,7 @@ package io.aaditi.deviceflow;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.autoconfigure.actuate.observability.AutoConfigureObservability;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -24,6 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "PROMETHEUS_PASSWORD=metrics-test-password"
 })
 @AutoConfigureMockMvc
+@AutoConfigureObservability
 class ApiSecurityIntegrationTest {
     @Autowired MockMvc mockMvc;
 
