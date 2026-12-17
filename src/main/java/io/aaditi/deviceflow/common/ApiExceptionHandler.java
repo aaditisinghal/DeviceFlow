@@ -1,7 +1,6 @@
 package io.aaditi.deviceflow.common;
 
 import io.aaditi.deviceflow.inventory.InsufficientInventoryException;
-import io.aaditi.deviceflow.common.ResourceNotFoundException;
 import io.aaditi.deviceflow.orders.OrderConflictException;
 import io.aaditi.deviceflow.procurement.PurchaseOrderConflictException;
 import org.springframework.dao.DataIntegrityViolationException;

@@ -43,21 +43,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     manager.events.addUserUnloaded(unloaded);
     manager.events.addAccessTokenExpired(unloaded);
 
-    void (async () => {
-      try {
-        const callbackPending = new URLSearchParams(window.location.search).has("code")
-          || new URLSearchParams(window.location.search).has("error");
-        const current = callbackPending
-          ? await manager.signinRedirectCallback()
-          : await manager.getUser();
+    const callbackPending = new URLSearchParams(window.location.search).has("code")
+      || new URLSearchParams(window.location.search).has("error");
+    if (!initializationRef.current) {
+      initializationRef.current = callbackPending
+        ? manager.signinRedirectCallback()
+        : manager.getUser();
+    }
+    void initializationRef.current
+      .then((current) => {
         acceptUser(current);
         if (callbackPending) window.history.replaceState({}, document.title, window.location.pathname);
-      } catch {
-        acceptUser(null);
-      } finally {
+      })
+      .catch(() => acceptUser(null))
+      .finally(() => {
         if (active) setIsReady(true);
-      }
-    })();
+      });
 
     return () => {
       active = false;
