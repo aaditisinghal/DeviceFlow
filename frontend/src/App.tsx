@@ -65,6 +65,7 @@ function formatDate(value: string) {
 }
 
 function App() {
+  const auth = useAuth();
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [alerts, setAlerts] = useState<InventoryAlert[]>([]);
   const [movements, setMovements] = useState<Movement[]>([]);
@@ -228,119 +229,57 @@ function App() {
       <section className="metric-grid" aria-label="Operations summary">
         <Metric label="Units on hand" value={totals.units} note={`${inventory.length} SKU / warehouse records`} icon="▦" />
         <Metric label="Reserved units" value={totals.reserved} note="Committed to customer orders" icon="◷" />
-        <Metric label="Available units" value={totals.available} note="Ready for allocation" icon="◇" />
-        <Metric label="Open orders" value={totals.activeOrders} note="Awaiting shipment or cancellation" icon="⇢" />
+        <Metric label="Available units" value={totals.available} note="Ready to promise" icon="↗" />
+        <Metric label="Open orders" value={totals.activeOrders} note="Awaiting fulfillment" icon="▤" />
       </section>
 
       <section className="content-grid">
         <div className="panel inventory-panel">
-          <PanelTitle title="Inventory" subtitle="Stock position by SKU and warehouse" action={<span className="count-pill">{inventory.length} records</span>} />
-          {loading ? <Loading /> : inventory.length === 0 ? <Empty text="No inventory records yet." /> : (
-            <div className="table-wrap">
-              <table>
-                <thead><tr><th>SKU</th><th>Warehouse</th><th>On hand</th><th>Reserved</th><th>Available</th></tr></thead>
-                <tbody>{inventory.map((item) => (
-                  <tr key={item.id}>
-                    <td className="sku-cell">{item.sku}</td><td>{item.warehouseCode}</td>
-                    <td>{item.onHand}</td><td>{item.reserved}</td>
-                    <td><span className={`availability ${item.available === 0 ? "danger" : item.available <= 5 ? "warning" : "healthy"}`}>{item.available}</span></td>
-                  </tr>
-                ))}</tbody>
-              </table>
-            </div>
-          )}
+          <PanelHeading title="Inventory" eyebrow="STOCK POSITION" detail="Current quantity by SKU and warehouse" />
+          {loading ? <Loading /> : <table><thead><tr><th>SKU</th><th>Warehouse</th><th>On hand</th><th>Reserved</th><th>Available</th><th>Updated</th></tr></thead><tbody>
+            {inventory.map((item) => <tr key={item.id}><td className="sku">{item.sku}</td><td>{item.warehouseCode}</td><td>{item.onHand}</td><td>{item.reserved}</td><td><strong>{item.available}</strong></td><td>{formatDate(item.updatedAt)}</td></tr>)}
+            {!inventory.length && <tr><td colSpan={6} className="empty">No inventory records yet.</td></tr>}
+          </tbody></table>}
         </div>
-
         <div className="panel alerts-panel">
-          <PanelTitle title="Stock alerts" subtitle="Items at or below 5 available units" action={<span className="alert-count">{alerts.length}</span>} />
-          {loading ? <Loading /> : alerts.length === 0 ? <Empty text="All tracked inventory is above the alert threshold." /> : (
-            <div className="alert-list">{alerts.map((alert) => (
-              <div className="alert-row" key={`${alert.sku}-${alert.warehouseCode}`}>
-                <span className={`alert-icon ${alert.severity === "OUT_OF_STOCK" ? "alert-icon-danger" : ""}`}>{alert.severity === "OUT_OF_STOCK" ? "!" : "↓"}</span>
-                <div className="alert-copy"><strong>{alert.sku}</strong><span>{alert.warehouseCode} · {alert.reserved} reserved</span></div>
-                <span className="alert-available">{alert.available} left</span>
-              </div>
-            ))}</div>
-          )}
+          <PanelHeading title="Stock alerts" eyebrow="NEEDS ATTENTION" detail="Items at or below the alert threshold" />
+          {loading ? <Loading /> : alerts.length ? <ul className="alert-list">{alerts.map((alert) => <li key={`${alert.sku}-${alert.warehouseCode}`}><span className={alert.severity === "OUT_OF_STOCK" ? "alert-critical" : "alert-warning"}>{alert.severity === "OUT_OF_STOCK" ? "Out of stock" : "Low stock"}</span><strong>{alert.sku}</strong><small>{alert.warehouseCode} · {alert.available} available</small></li>)}</ul> : <p className="empty">No stock alerts.</p>}
         </div>
       </section>
 
       <section className="content-grid lower-grid">
         <div className="panel orders-panel">
-          <PanelTitle title="Customer orders" subtitle="Reserve, ship, or cancel customer demand" action={<span className="count-pill">{orders.length} total</span>} />
-          <form className="order-form" onSubmit={createOrder}>
-            <div className="form-heading"><strong>Create an order</strong><span>Single-line order entry</span></div>
-            <div className="form-fields">
-              <label>Order number<input value={orderNumber} onChange={(e) => setOrderNumber(e.target.value)} maxLength={48} placeholder="ORD-2048" required /></label>
-              <label>SKU<input value={sku} onChange={(e) => setSku(e.target.value)} maxLength={64} placeholder="PHONE-001" required /></label>
-              <label>Warehouse<input value={warehouseCode} onChange={(e) => setWarehouseCode(e.target.value)} maxLength={32} required /></label>
-              <label>Qty<input type="number" min={1} value={quantity} onChange={(e) => setQuantity(Number(e.target.value))} required /></label>
-              <button className="button button-primary" type="submit" disabled={busyOrder !== null}>{busyOrder === "create" ? "Creating…" : "Reserve stock"}</button>
-            </div>
+          <PanelHeading title="Customer orders" eyebrow="FULFILLMENT" detail="Reserve, ship, or cancel customer demand" />
+          <form className="inline-form" onSubmit={createOrder}>
+            <label>Order number<input required value={orderNumber} onChange={(event) => setOrderNumber(event.target.value)} /></label>
+            <label>SKU<input required value={sku} onChange={(event) => setSku(event.target.value)} /></label>
+            <label>Warehouse<input required value={warehouseCode} onChange={(event) => setWarehouseCode(event.target.value)} /></label>
+            <label>Qty<input type="number" min="1" required value={quantity} onChange={(event) => setQuantity(Number(event.target.value))} /></label>
+            <button className="button button-primary" disabled={busyOrder === "create"}>Reserve stock</button>
           </form>
-          {loading ? <Loading /> : orders.length === 0 ? <Empty text="No customer orders yet." /> : (
-            <div className="order-list">{orders.map((order) => (
-              <div className="order-row" key={order.id}>
-                <div className="order-main"><strong>{order.orderNumber}</strong><span>{order.lines.map((line) => `${line.sku} × ${line.quantity}`).join(" · ")}</span></div>
-                <span className={`status status-${order.status.toLowerCase()}`}>{order.status}</span>
-                {order.status === "RESERVED" && <div className="order-actions">
-                  <button className="text-button" disabled={busyOrder !== null} onClick={() => void orderAction(order, "ship")}>{busyOrder === order.orderNumber ? "Working…" : "Ship"}</button>
-                  <button className="text-button muted" disabled={busyOrder !== null} onClick={() => void orderAction(order, "cancel")}>Cancel</button>
-                </div>}
-              </div>
-            ))}</div>
-          )}
+          <div className="order-list">{orders.map((order) => <div className="order-row" key={order.id}><div><strong>{order.orderNumber}</strong><small>{order.lines.map((line) => `${line.sku} × ${line.quantity}`).join(", ")}</small></div><span className={`status status-${order.status.toLowerCase()}`}>{order.status}</span><div className="row-actions">{order.status === "RESERVED" && <><button className="button button-secondary" disabled={busyOrder === order.orderNumber} onClick={() => void orderAction(order, "ship")}>Ship</button><button className="button button-danger" disabled={busyOrder === order.orderNumber} onClick={() => void orderAction(order, "cancel")}>Cancel</button></>}</div></div>)}</div>
         </div>
-
-        <div className="panel activity-panel">
-          <PanelTitle title="Inventory activity" subtitle="Latest stock movements" action={<span className="count-pill">Recent</span>} />
-          {loading ? <Loading /> : movements.length === 0 ? <Empty text="Inventory movements will appear here." /> : (
-            <div className="activity-list">{movements.map((movement) => (
-              <div className="activity-row" key={movement.id}>
-                <span className={`activity-marker marker-${movement.movementType.toLowerCase().replaceAll("_", "-")}`} />
-                <div className="activity-copy"><strong>{movement.movementType.replaceAll("_", " ")}</strong><span>{movement.sku} · {movement.warehouseCode}</span><small>{formatDate(movement.occurredAt)}</small></div>
-                <span className="movement-qty">{movement.quantity > 0 ? `+${movement.quantity}` : movement.quantity}</span>
-              </div>
-            ))}</div>
-          )}
+        <div className="panel procurement-panel">
+          <PanelHeading title="Vendor procurement" eyebrow="REPLENISHMENT" detail="Create purchase orders and receive stock" />
+          <form className="inline-form procurement-form" onSubmit={createPurchaseOrder}>
+            <label>PO number<input required value={poNumber} onChange={(event) => setPoNumber(event.target.value)} /></label>
+            <label>Vendor<input required value={vendorName} onChange={(event) => setVendorName(event.target.value)} /></label>
+            <label>SKU<input required value={poSku} onChange={(event) => setPoSku(event.target.value)} /></label>
+            <label>Qty<input type="number" min="1" required value={poQuantity} onChange={(event) => setPoQuantity(Number(event.target.value))} /></label>
+            <button className="button button-primary" disabled={busyOrder === "po-create"}>Create PO</button>
+          </form>
+          <label className="warehouse-select">Receive into warehouse<input value={receiptWarehouse} onChange={(event) => setReceiptWarehouse(event.target.value)} /></label>
+          <div className="order-list">{purchaseOrders.map((order) => <div className="order-row" key={order.id}><div><strong>{order.orderNumber}</strong><small>{order.vendorName} · {order.lines.map((line) => `${line.sku} ${line.receivedQuantity}/${line.orderedQuantity}`).join(", ")}</small></div><span className={`status status-${order.status.toLowerCase()}`}>{order.status}</span><div className="row-actions">{order.status === "CREATED" && <button className="button button-secondary" disabled={busyOrder === order.orderNumber} onClick={() => void purchaseOrderAction(order, "acknowledge")}>Acknowledge</button>}{order.lines.some((line) => line.outstandingQuantity > 0) && order.status !== "CREATED" && <button className="button button-secondary" disabled={busyOrder === order.orderNumber} onClick={() => void purchaseOrderAction(order, "receive", order.lines.find((line) => line.outstandingQuantity > 0))}>Receive</button>}</div></div>)}</div>
         </div>
       </section>
 
-      <section className="panel procurement-panel">
-        <PanelTitle title="Vendor procurement" subtitle="Create purchase orders, acknowledge vendors, and receive stock" action={<span className="count-pill">{purchaseOrders.length} purchase orders</span>} />
-        <form className="order-form" onSubmit={createPurchaseOrder}>
-          <div className="form-heading"><strong>Create a purchase order</strong><span>One SKU per purchase order entry</span></div>
-          <div className="form-fields procurement-fields">
-            <label>PO number<input value={poNumber} onChange={(e) => setPoNumber(e.target.value)} maxLength={48} placeholder="PO-1048" required /></label>
-            <label>Vendor<input value={vendorName} onChange={(e) => setVendorName(e.target.value)} maxLength={120} placeholder="Acme Devices" required /></label>
-            <label>SKU<input value={poSku} onChange={(e) => setPoSku(e.target.value)} maxLength={64} placeholder="PHONE-001" required /></label>
-            <label>Qty<input type="number" min={1} value={poQuantity} onChange={(e) => setPoQuantity(Number(e.target.value))} required /></label>
-            <button className="button button-primary" type="submit" disabled={busyOrder !== null}>{busyOrder === "po-create" ? "Creating…" : "Create PO"}</button>
-          </div>
-          <div className="receipt-warehouse"><label>Receiving warehouse<input value={receiptWarehouse} onChange={(e) => setReceiptWarehouse(e.target.value)} maxLength={32} required /></label><span>Applied when recording vendor receipts.</span></div>
-        </form>
-        {loading ? <Loading /> : purchaseOrders.length === 0 ? <Empty text="No purchase orders yet." /> : (
-          <div className="purchase-order-list">{purchaseOrders.map((po) => (
-            <article className="purchase-order" key={po.id}>
-              <div className="purchase-order-heading">
-                <div className="order-main"><strong>{po.orderNumber}</strong><span>{po.vendorName}</span></div>
-                <span className={`status status-${po.status.toLowerCase().replaceAll("_", "-")}`}>{po.status.replaceAll("_", " ")}</span>
-                {po.status === "CREATED" && <button className="text-button" disabled={busyOrder !== null} onClick={() => void purchaseOrderAction(po, "acknowledge")}>{busyOrder === po.orderNumber ? "Working…" : "Acknowledge"}</button>}
-              </div>
-              {po.lines.map((line) => (
-                <div className="purchase-line" key={line.sku}>
-                  <span>{line.sku}</span><span>{line.receivedQuantity} / {line.orderedQuantity} received</span>
-                  <span>{line.outstandingQuantity} outstanding</span>
-                  {(po.status === "ACKNOWLEDGED" || po.status === "PARTIALLY_RECEIVED") && line.outstandingQuantity > 0 &&
-                    <button className="text-button" disabled={busyOrder !== null} onClick={() => void purchaseOrderAction(po, "receive", line)}>{busyOrder === po.orderNumber ? "Working…" : `Receive ${line.outstandingQuantity}`}</button>}
-                </div>
-              ))}
-            </article>
-          ))}</div>
-        )}
+      <section className="panel activity-panel">
+        <PanelHeading title="Inventory activity" eyebrow="AUDIT TRAIL" detail="Latest stock movements with before-and-after balances" />
+        {loading ? <Loading /> : <table><thead><tr><th>Time</th><th>SKU</th><th>Warehouse</th><th>Movement</th><th>Quantity</th><th>On hand</th><th>Reserved</th><th>Reference</th></tr></thead><tbody>
+          {movements.map((movement) => <tr key={movement.id}><td>{formatDate(movement.occurredAt)}</td><td className="sku">{movement.sku}</td><td>{movement.warehouseCode}</td><td>{movement.movementType}</td><td>{movement.quantity}</td><td>{movement.onHandBefore} → {movement.onHandAfter}</td><td>{movement.reservedBefore} → {movement.reservedAfter}</td><td>{movement.referenceId ?? "—"}</td></tr>)}
+          {!movements.length && <tr><td colSpan={8} className="empty">No inventory activity yet.</td></tr>}
+        </tbody></table>}
       </section>
-
-      <footer className="footer"><span>DEVICEFLOW OPERATIONS</span><span>Inventory · Procurement · Fulfillment</span></footer>
     </main>
   );
 }
@@ -348,11 +287,7 @@ function App() {
 function Metric({ label, value, note, icon }: { label: string; value: number; note: string; icon: string }) {
   return <article className="metric-card"><div className="metric-top"><span>{label}</span><span className="metric-icon">{icon}</span></div><strong>{value.toLocaleString()}</strong><small>{note}</small></article>;
 }
-
-function PanelTitle({ title, subtitle, action }: { title: string; subtitle: string; action?: ReactNode }) {
-  return <div className="panel-title"><div><h2>{title}</h2><p>{subtitle}</p></div>{action}</div>;
+function PanelHeading({ title, eyebrow, detail }: { title: string; eyebrow: string; detail: string }) {
+  return <div className="panel-heading"><div><p className="eyebrow">{eyebrow}</p><h2>{title}</h2></div><span>{detail}</span></div>;
 }
-function Loading() { return <div className="empty-state">Loading live data…</div>; }
-function Empty({ text }: { text: string }) { return <div className="empty-state">{text}</div>; }
-
-export default App;
+function Loading() { return <p className="empty">Loading operational data…</p>; }
