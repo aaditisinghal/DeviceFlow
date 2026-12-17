@@ -31,9 +31,9 @@ import java.util.Locale;
 import java.util.Map;
 
 @Configuration
-@ConditionalOnProperty(prefix = "deviceflow.security", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class ApiSecurityConfiguration {
     @Bean
+    @ConditionalOnProperty(prefix = "deviceflow.security", name = "enabled", havingValue = "true", matchIfMissing = true)
     SecurityFilterChain apiSecurityFilterChain(HttpSecurity http,
                                                JwtAuthenticationConverter jwtAuthenticationConverter)
             throws Exception {
@@ -54,6 +54,17 @@ public class ApiSecurityConfiguration {
     }
 
     @Bean
+    @ConditionalOnProperty(prefix = "deviceflow.security", name = "enabled", havingValue = "false")
+    SecurityFilterChain securityDisabledFilterChain(HttpSecurity http) throws Exception {
+        return http
+                .csrf(csrf -> csrf.disable())
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(authorize -> authorize.anyRequest().permitAll())
+                .build();
+    }
+
+    @Bean
+    @ConditionalOnProperty(prefix = "deviceflow.security", name = "enabled", havingValue = "true", matchIfMissing = true)
     JwtDecoder jwtDecoder(
             @Value("${deviceflow.security.issuer-uri}") String issuer,
             @Value("${deviceflow.security.audience}") String audience,
@@ -89,8 +100,9 @@ public class ApiSecurityConfiguration {
     }
 
     @Bean
+    @ConditionalOnProperty(prefix = "deviceflow.security", name = "enabled", havingValue = "true", matchIfMissing = true)
     CorsConfigurationSource corsConfigurationSource(
-            @Value("${deviceflow.security.allowed-origins}") String allowedOrigins) {
+            @Value("${deviceflow.security.allowed-origins:http://localhost:5173}") String allowedOrigins) {
         CorsConfiguration cors = new CorsConfiguration();
         cors.setAllowedOrigins(Arrays.stream(allowedOrigins.split(",")).map(String::trim)
                 .filter(origin -> !origin.isEmpty()).toList());

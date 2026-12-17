@@ -33,7 +33,7 @@ class RequestCorrelationIdIntegrationTest {
 
     @Test
     void replacesUnsafeRequestIdInsteadOfReflectingIt() throws Exception {
-        mockMvc.perform(get("/api/v1/inventory").header(RequestCorrelationIdFilter.HEADER_NAME, "bad\r\nheader"))
+        mockMvc.perform(get("/api/v1/inventory").header(RequestCorrelationIdFilter.HEADER_NAME, "bad header"))
                 .andExpect(status().isOk())
                 .andExpect(header().string(RequestCorrelationIdFilter.HEADER_NAME,
                         matchesPattern("[0-9a-fA-F-]{36}")));

@@ -16,3 +16,4 @@ spring:
 deviceflow:
   security:
     enabled: false
+    allowed-origins: http://localhost:5173
